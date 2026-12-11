@@ -25,6 +25,10 @@ drop trigger if exists docs_touch on public.docs;
 create trigger docs_touch before insert or update on public.docs
   for each row execute function public.docs_touch();
 
+-- Let signed-in users use the table (newer Supabase projects don't grant this by default)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.docs to authenticated;
+
 -- Only signed-in users can read or change anything
 alter table public.docs enable row level security;
 
