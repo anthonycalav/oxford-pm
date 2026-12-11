@@ -23,4 +23,6 @@ Data is stored as documents:
 
 `model.js` is the claim engine from the Progress Claims app (anthonycalav/progress-claim-viewer), used unchanged.
 
-All reads and writes go through the small `store` object in `index.html`, so the database can be swapped later (for example to Supabase for GitHub Pages hosting). The current preview runs as a Claude artifact using its built-in shared database.
+Hosted on GitHub Pages, the app saves to Supabase (one `docs` table, set up with `supabase-setup.sql`) and asks people to sign in. Only users added under Supabase → Authentication → Users can sign in and see data. The publishable key in `index.html` is meant to be public; never put the secret / service_role key in this repo.
+
+Inside the Claude preview the same code uses the preview's built-in database instead.
