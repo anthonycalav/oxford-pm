@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oxford PM</title>
+<meta name="claude:search" content="Project management software for an electrical contractor. Pick a project in the green sidebar and work through sections for site, money in, money out and forecasts. Includes project details, a contract notices checklist, a variation register and an overview of contract value and variations. Similar to a construction job costing and progress claim system.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: plain, practical site software; facts first, no fuss.
+   IDEA: the job file on a PM's desk, one tab per part of the job.
+   PICTURE: the working app itself, opened on the overview figures.
+   COLOUR and TYPE: Oxford green sidebar, white work area, gold accent; Archivo headings, Figtree text.
+   LAYOUT: fixed sidebar with projects and grouped sections, work area to the right; stacks on phones. */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f4,#0f1512);--card:light-dark(#fff,#18211c);--ink:light-dark(#17211b,#e6ece8);--mut:light-dark(#5d6b62,#9aaba1);--line:light-dark(#dde4df,#2a3730);--side:#0f3b25;--side2:#164d31;--green:light-dark(#1d7a44,#4fbf7e);--gold:#c9a13b;--red:light-dark(#b42318,#ff7b6e);--amber:light-dark(#9a6700,#e0b44a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Archivo,sans-serif;font-stretch:110%;line-height:1.1;margin:0}
+h1{font-size:clamp(26px,3vw,36px);font-weight:800}h2{font-size:20px;font-weight:700;margin-bottom:12px}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:2px}
+.app{display:grid;grid-template-columns:268px minmax(0,1fr);min-height:100vh}
+aside{background:var(--side);color:#dfeee5;padding:18px 12px 24px;position:sticky;top:0;height:100vh;overflow-y:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px;border-bottom:1px solid #ffffff22;margin-bottom:12px}
+.brand b{font:800 19px/1 Archivo,sans-serif;font-stretch:115%;color:#fff}.brand small{display:block;color:var(--gold);font-size:12px;margin-top:3px}
+.lbl{font-size:12px;color:#9cc4ad;padding:12px 10px 4px}
+.proj{width:100%;text-align:left;background:none;border:0;color:#dfeee5;padding:9px 10px;border-radius:8px;font-weight:600;min-height:40px}
+.proj:hover{background:var(--side2)}.proj[aria-current=true]{background:#ffffff14;color:#fff}
+.nav{margin:2px 0 8px 8px;border-left:1px solid #ffffff22;padding-left:6px}
+.nav .g{font-size:12px;color:var(--gold);padding:10px 8px 2px}
+.nav button{display:flex;justify-content:space-between;width:100%;text-align:left;background:none;border:0;color:#cfe3d7;padding:6px 8px;border-radius:6px;font-size:14px;min-height:34px}
+.nav button:hover{background:var(--side2)}.nav button[aria-current=true]{background:var(--gold);color:#1b1505;font-weight:700}
+.nav button i{font-style:normal;font-size:11px;opacity:.7}
+.addp{margin:10px 8px;display:grid;gap:6px}.addp input{background:#ffffff12;border:1px solid #ffffff30;border-radius:8px;padding:8px 10px;color:#fff;min-height:40px}
+.addp button,.btn{background:var(--green);color:#fff;border:0;border-radius:8px;padding:9px 14px;font-weight:600;min-height:40px}
+.btn.ghost{background:none;color:var(--green);border:1px solid var(--line)}.btn.red{background:var(--red)}
+main{padding:22px clamp(16px,3vw,40px) 60px}
+.top{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:flex-end;justify-content:space-between;margin-bottom:18px}
+.meta{color:var(--mut);font-size:14px}.meta b{color:var(--ink)}
+.save{font-size:13px;color:var(--mut)}.save.ok::before{content:"● ";color:var(--green)}.save.bad::before{content:"● ";color:var(--red)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi span{font-size:13px;color:var(--mut)}.kpi b{display:block;font:800 clamp(22px,2.4vw,30px)/1.15 Archivo,sans-serif;margin:4px 0 2px;white-space:nowrap}
+.kpi small{color:var(--mut);font-size:13px}
+.kpi.lead{background:var(--side);color:#fff;border-color:var(--side)}.kpi.lead span,.kpi.lead small{color:#bfe0cc}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 16px}
+label.f{display:grid;gap:4px;font-size:13px;color:var(--mut);font-weight:600}
+input.i,select.i,textarea.i{background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font-size:16px;min-height:42px;width:100%}
+textarea.i{min-height:88px;resize:vertical}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mut);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:6px;border-bottom:1px solid var(--line);vertical-align:top}
+td input.i,td select.i{font-size:14px;min-height:38px;padding:6px 8px}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:12px;font-weight:600;background:var(--bg);border:1px solid var(--line)}
+.pill.Approved{color:var(--green)}.pill.Submitted{color:var(--amber)}.pill.Rejected,.pill.Withdrawn{color:var(--red)}
+.yn{display:flex;gap:4px}.yn button{border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:4px 12px;min-height:36px}
+.yn button[aria-pressed=true]{background:var(--green);color:#fff;border-color:var(--green)}
+.soon ul{margin:8px 0 0;padding-left:20px}.soon li{margin:4px 0}
+.from{font-size:13px;color:var(--mut);margin-top:12px}
+.banner{background:light-dark(#fff6db,#3a2f10);border:1px solid var(--gold);border-radius:10px;padding:10px 14px;margin-bottom:16px;font-size:14px}
+.empty{color:var(--mut);padding:30px 0;text-align:center}
+.menu{display:none}
+.bars .row{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
+.bar{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--green)}
+@media(max-width:900px){.app{grid-template-columns:1fr}aside{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:5;transform:translateX(-100%);transition:transform .2s}aside.open{transform:none;box-shadow:0 0 0 100vmax #0006}.menu{display:inline-flex;background:var(--side);color:#fff;border:0;border-radius:8px;padding:8px 14px;min-height:42px;margin-bottom:12px}}
+@media(max-width:600px){.bars .row{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:reduce){aside{transition:none}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+<div class="app">
+<aside id="side">
+  <div class="brand"><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 32 6v12c0 9-6.5 15.5-15 19C8.5 33.5 2 27 2 18V6z" fill="#1d7a44" stroke="#c9a13b" stroke-width="2"/><path d="M17 9v20M10 16h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div><b>Oxford PM</b><small>Oxford Electrical Group</small></div></div>
+  <div class="lbl">Projects</div>
+  <div id="plist"><div class="lbl">Loading projects…</div></div>
+  <form class="addp" id="addp"><div class="lbl" style="padding:6px 2px 0">Add a project</div><input id="npJob" placeholder="Job no., e.g. OX70" aria-label="Job number" required><input id="npName" placeholder="Project name" aria-label="Project name" required><button>+ Add project</button></form>
+</aside>
+<main>
+  <button class="menu" id="menu" type="button">☰ Projects and sections</button>
+  <div id="banner"></div>
+  <div class="top"><div><h1 id="ttl">Oxford PM</h1><div class="meta" id="meta"></div></div><div class="save" id="save"></div></div>
+  <div id="view"><p class="empty">Connecting to the saved data…</p></div>
+</main>
+</div>
+<script>
+{
+const SECTIONS=[
+ {id:'overview',g:'',l:'Overview',st:1},
+ {id:'diary',g:'Site',l:'Site diary & hours',st:4,will:['Daily diary from the phone: weather, people on site, work done, delays, photos','Everyone\'s hours against a task line, costed at the crew rate','Sign in / out check against Dashpivot'],from:'Oxford Reporting: Site diary & hours'},
+ {id:'progress',g:'Site',l:'Progress & tick sheets',st:4,will:['Hours and % complete against each task line','Unit tick sheets (rough in, fit off, DB, tested, submains, NBN, intercom) for every apartment','Corridor, temps, switchboard and containment sheets','One "done on site %" per line, which the progress claim reads'],from:'Oxford Reporting: Progress · Progress Claims: spreadsheet tabs and Apartments'},
+ {id:'labour',g:'Site',l:'Labour & tasks',st:4,will:['Task groups with estimated, budget, spent, earned and to-go hours','Forecast hours at completion against the tender'],from:'Oxford Reporting: Labour & tasks'},
+ {id:'itps',g:'Site',l:'ITPs',st:4,will:['ITPs pulled from Dashpivot, grouped by ITP, level and area','A line can\'t reach 100% until its ITP is in'],from:'Oxford Reporting: Submitted ITPs'},
+ {id:'drawings',g:'Site',l:'Drawings & take off',st:4,will:['Drawing register from Aconex, electrical first','Take off: upload PDFs and a legend, count symbols'],from:'Oxford Reporting: Drawings, Take off'},
+ {id:'programme',g:'Site',l:'Programme',st:4,will:['Gantt chart with links, critical path and crew hours'],from:'Oxford Reporting: Programme'},
+ {id:'notes',g:'Site',l:'To do, defects & RFIs',st:4,will:['Shared notebook: site meetings, defects, RFIs, to do'],from:'Oxford Reporting: To Do List'},
+ {id:'claim',g:'Money in',l:'Progress claim',st:2,will:['One claim schedule with every PayApps line','Done on site % next to claim %, with a warning when the claim is ahead of the work','Building picture shaded by level','Check against the PayApps export, line by line','Claim history, retention, and the claim report'],from:'Oxford Reporting: Progress claim, Claim viewer · Progress Claims app'},
+ {id:'variations',g:'Money in',l:'Variations',st:1},
+ {id:'cashflow',g:'Money in',l:'Cash flow',st:2,will:['Monthly forecast claims and costs, actuals, cumulative sales against cost, retention'],from:'Oxford Reporting: Cash flow'},
+ {id:'orders',g:'Money out',l:'Purchase orders & MOSD',st:3,will:['POs with PDFs, revisions, retention and sections','MOSD delivery schedules per PO'],from:'Oxford Reporting: Orders & invoices, MOSD'},
+ {id:'invoices',g:'Money out',l:'Invoices',st:3,will:['One invoice inbox: drop PDFs, read automatically, matched to job, PO and supplier','Admin check, then PM approval, then posted to the PO','Double-up check and price rise flags'],from:'Invoice Approvals app · Oxford Reporting: Orders & invoices, Mass Invoice Check'},
+ {id:'prices',g:'Money out',l:'Price list & costing',st:3,will:['Company price list, supplier comparison','Every invoiced material line with unit price against the PO and last purchase'],from:'Invoice Approvals: Price list · Oxford Reporting: Order Costing Summary'},
+ {id:'subbies',g:'Money out',l:'Subcontractors',st:3,will:['Trades, claim stages and claim lines, linked to their PO'],from:'Oxford Reporting: Subcontractors'},
+ {id:'procurement',g:'Money out',l:'Procurement',st:3,will:['Items, tender against PO value, lead time, order-by date, delivery'],from:'Oxford Reporting: Procurement'},
+ {id:'cost',g:'Forecast',l:'Cost to complete',st:3,will:['Forecast cost, margin, cost to date, left to spend and left to invoice'],from:'Oxford Reporting: Cost to complete'},
+ {id:'calc',g:'Forecast',l:'Hours & material calculator',st:4,will:['Estimates saved with the project'],from:'Oxford Reporting: Labour Hours and Material Calculator'},
+ {id:'details',g:'Set up',l:'Project details',st:1},
+ {id:'team',g:'Set up',l:'Team & users',st:2,will:['Who can see and edit each project, and their role (PM, site manager, admin)'],from:'Oxford Reporting: Team & users · Invoice Approvals: PM tabs'}
+];
+const NOTICES=['Extension of time claims issued','Variation notices issued','Breach of contract notices issued','Notices of delay issued','Notices of delay received','Breach of contract notices received','Deviation from notice process agreed','Progress claims issued within contract terms','Progress claims issued with stat. declarations','Progress claims issued with program','Progress claims issued with site audit','Progress claims issued with report'];
+const STATUSES=['Draft','Submitted','Approved','Rejected','Withdrawn'];
+const S={db:null,projects:{},vars:[],pid:null,view:'overview',unsubV:null,pending:0};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(String(v??'').replace(/[$,\s]/g,''));return isFinite(n)?n:0};
+const money=n=>(n<0?'−':'')+'$'+Math.abs(n).toLocaleString('en-AU',{minimumFractionDigits:2,maximumFractionDigits:2});
+const short=n=>Math.abs(n)>=1e6?(n<0?'−':'')+'$'+(Math.abs(n)/1e6).toFixed(2)+'m':money(n);
+const slug=s=>String(s).toLowerCase().replace(/[^a-z0-9]/g,'');
+const P=()=>S.projects[S.pid]||{};
+function saving(state){const el=$('#save');el.className='save '+(state==='bad'?'bad':'ok');el.textContent=state==='bad'?'Not saved, check connection':state==='busy'?'Saving…':'All changes saved'}
+
+/* ---- data: one store, swappable later for the company database ---- */
+const store={
+ async write(path,data,merge){if(!S.db){return}saving('busy');try{const d=S.db.doc(path);merge?await d.update(data):await d.set(data);saving('ok')}catch(e){saving('bad')}},
+ async remove(path){if(!S.db)return;saving('busy');try{await S.db.doc(path).delete();saving('ok')}catch(e){saving('bad')}}
+};
+const timers={};
+function saveField(field,value){if(!S.pid)return;S.projects[S.pid]={...P(),[field]:value};clearTimeout(timers[field]);timers[field]=setTimeout(()=>store.write('projects/'+S.pid,{[field]:value},true),500)}
+function saveVar(id,field,value){const v=S.vars.find(x=>x.id===id);if(v)v[field]=value;const k=id+field;clearTimeout(timers[k]);timers[k]=setTimeout(()=>store.write('projects/'+S.pid+'/variations/'+id,{[field]:value},true),500);if(S.view==='variations')renderVarTotals();if(S.view==='overview')render()}
+
+/* ---- routing on #pid-view ---- */
+function readHash(){const h=location.hash.slice(1);const i=h.indexOf('-');if(i>0){S.pid=h.slice(0,i);const v=h.slice(i+1);if(SECTIONS.some(s=>s.id===v))S.view=v}}
+function go(pid,view){location.hash=pid+'-'+view}
+window.addEventListener('hashchange',()=>{const old=S.pid;readHash();if(old!==S.pid)watchVars();$('#side').classList.remove('open');render()});
+
+/* ---- sidebar ---- */
+function renderSide(){
+ const ids=Object.keys(S.projects).sort((a,b)=>(S.projects[a].jobNo||a).localeCompare(S.projects[b].jobNo||b));
+ if(!ids.length){$('#plist').innerHTML='<div class="lbl">No projects yet. Add one below.</div>';return}
+ $('#plist').innerHTML=ids.map(id=>{const p=S.projects[id];const open=id===S.pid;
+  let groups='';if(open){let last=null;groups='<div class="nav">'+SECTIONS.map(s=>{const g=s.g!==last?(last=s.g,s.g?`<div class="g">${s.g}</div>`:''):'';return g+`<button data-v="${s.id}" aria-current="${S.view===s.id}">${s.l}${s.st>1?`<i>stage ${s.st}</i>`:''}</button>`}).join('')+'</div>'}
+  return `<button class="proj" data-p="${esc(id)}" aria-current="${open}">${esc(p.jobNo||id)} · ${esc(p.name||'')}</button>${groups}`}).join('');
+}
+$('#plist').addEventListener('click',e=>{const p=e.target.closest('[data-p]'),v=e.target.closest('[data-v]');if(p)go(p.dataset.p,'overview');if(v)go(S.pid,v.dataset.v)});
+$('#menu').addEventListener('click',()=>$('#side').classList.toggle('open'));
+$('#addp').addEventListener('submit',async e=>{e.preventDefault();const job=$('#npJob').value.trim(),name=$('#npName').value.trim();const id=slug(job);if(!id||!name)return;if(S.projects[id]){go(id,'overview');return}
+ const data={jobNo:job,name,created:new Date().toLocaleDateString('en-AU')};S.projects[id]=data;await store.write('projects/'+id,data);$('#npJob').value='';$('#npName').value='';go(id,'details')});
+
+/* ---- figures ---- */
+function figures(){const p=P();const orig=num(p.originalContract);const sum=st=>S.vars.filter(v=>(v.status||'Draft')===st).reduce((a,v)=>a+num(v.sell),0);
+ const appr=sum('Approved'),pend=sum('Submitted')+sum('Draft');const apprCost=S.vars.filter(v=>v.status==='Approved').reduce((a,v)=>a+num(v.cost),0);
+ const th=num(p.tenderedHours),tr=num(p.tenderedRate);
+ return{orig,appr,pend,rev:orig+appr,margin:appr-apprCost,th,tr,tlv:th*tr,rejected:sum('Rejected')+sum('Withdrawn')}}
+
+/* ---- views ---- */
+function kpi(l,v,s,lead){return `<div class="kpi${lead?' lead':''}"><span>${l}</span><b>${v}</b><small>${s||''}</small></div>`}
+const V={
+ overview(){const f=figures(),p=P();const yes=NOTICES.filter((n,i)=>p['n'+i]==='Yes').length;
+  const done=SECTIONS.filter(s=>s.st===1).length;
+  return `<div class="kpis">${kpi('Revised contract',short(f.rev),`${money(f.orig)} original ${f.appr<0?'−':'+'} ${money(Math.abs(f.appr)).replace('−','')} approved variations`,1)}${kpi('Approved variations',short(f.appr),`${S.vars.filter(v=>v.status==='Approved').length} of ${S.vars.length} variations`)}${kpi('Pending variations',short(f.pend),'Draft and submitted')}${kpi('Tendered labour value',short(f.tlv),f.th?`${f.th.toLocaleString('en-AU')} hrs × ${money(f.tr)}/hr`:'Enter tendered hours in Project details')}</div>
+  <div class="card"><h2>Contract value</h2><div class="bars">${[['Original contract',f.orig],['Approved variations',f.appr],['Revised contract',f.rev],['Pending variations',f.pend]].map(([l,n])=>{const max=Math.max(f.orig,f.rev,1);return `<div class="row"><span>${l}</span><div class="bar"><i style="width:${Math.min(100,Math.abs(n)/max*100)}%;${n<0?'background:var(--red)':''}"></i></div><span class="num">${money(n)}</span></div>`}).join('')}</div></div>
+  <div class="card"><h2>Contract notices</h2><p class="meta">${yes} of ${NOTICES.length} items marked yes in Project details.${p.risks?' Key risks: '+esc(p.risks):''}</p></div>
+  <div class="card"><h2>What's still to come</h2><p class="meta">Cost, margin, % invoiced and % complete show here once the claim (stage 2), POs and invoices (stage 3) and site hours (stage 4) are in. ${done} of ${SECTIONS.length} sections are built so far.</p></div>`},
+ details(){const p=P();const fld=(k,l,t='text',full)=>`<label class="f"${full?' style="grid-column:1/-1"':''}>${l}${t==='area'?`<textarea class="i" data-f="${k}">${esc(p[k])}</textarea>`:`<input class="i${t==='money'?' num':''}" data-f="${k}" ${t==='money'||t==='n'?'inputmode="decimal"':''} ${t==='date'?'type="date"':''} value="${esc(t==='money'&&p[k]!==undefined&&p[k]!==''?num(p[k]).toLocaleString('en-AU'):p[k])}">`}</label>`;
+  return `<div class="card"><h2>Project</h2><div class="grid">${fld('name','Project name')}${fld('jobNo','Job number')}${fld('periodEnding','Period ending','date')}${fld('start','Project start date','date')}${fld('finish','Project finish date','date')}${fld('pm','Project manager')}${fld('directReport','Direct report')}${fld('siteManagers','Site managers')}${fld('client','Client / builder')}${fld('assessor','Claim assessor')}${fld('address','Site address (printed on every PO)','text',1)}${fld('description','Project description','area',1)}${fld('risks','Comments and key risk areas','area',1)}</div></div>
+  <div class="card"><h2>Contract figures <span class="meta" style="font-weight:400">· ex GST</span></h2><div class="grid">${fld('originalContract','Original contract value $','money')}${fld('retentionPct','Retention %','n')}${fld('tenderedHours','Total tendered hours','n')}${fld('tenderedRate','Tendered rate $/hr','money')}${fld('labourRate','Labour rate override $/hr','money')}${fld('myobCash','Cash position (from MYOB) $','money')}${fld('otherForecast','Other forecast costs $','money')}${fld('otherToDate','Other costs to date $','money')}</div><p class="from">Revised contract value is worked out from the Variations register.</p></div>
+  <div class="card"><h2>Contract summary</h2><div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Yes / no</th><th>Details</th></tr></thead><tbody>${NOTICES.map((n,i)=>`<tr><td>${n}</td><td><div class="yn">${['Yes','No'].map(y=>`<button type="button" data-yn="${i}" data-y="${y}" aria-pressed="${p['n'+i]===y}">${y}</button>`).join('')}</div></td><td><input class="i" data-f="nd${i}" value="${esc(p['nd'+i])}" aria-label="Details for ${n}"></td></tr>`).join('')}</tbody></table></div></div>`},
+ variations(){return `<div class="kpis" id="vtot"></div><div class="card"><div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:10px"><h2 style="margin:0">Variation register</h2><button class="btn" id="addv" type="button">+ Add variation</button></div>
+  ${S.vars.length?`<div class="scroll"><table class="stack"><thead><tr><th>Our ref</th><th>Client ref</th><th>Description</th><th>Submitted</th><th>Status</th><th class="num">Sell $</th><th class="num">Cost $</th><th class="num">Margin</th><th>Approval ref</th><th></th></tr></thead><tbody>${S.vars.map(v=>`<tr data-id="${esc(v.id)}"><td><input class="i" data-vf="ref" value="${esc(v.ref)}" style="width:80px"></td><td><input class="i" data-vf="clientRef" value="${esc(v.clientRef)}" style="width:90px"></td><td><input class="i" data-vf="desc" value="${esc(v.desc)}" style="min-width:220px"></td><td><input class="i" type="date" data-vf="submitted" value="${esc(v.submitted)}"></td><td><select class="i" data-vf="status">${STATUSES.map(s=>`<option${(v.status||'Draft')===s?' selected':''}>${s}</option>`).join('')}</select></td><td><input class="i num" inputmode="decimal" data-vf="sell" value="${esc(v.sell===undefined?'':num(v.sell).toLocaleString('en-AU'))}" style="width:120px"></td><td><input class="i num" inputmode="decimal" data-vf="cost" value="${esc(v.cost===undefined?'':num(v.cost).toLocaleString('en-AU'))}" style="width:110px"></td><td class="num" data-m>${money(num(v.sell)-num(v.cost))}</td><td><input class="i" data-vf="approvalRef" value="${esc(v.approvalRef)}" style="width:100px"></td><td><button class="btn ghost" data-del type="button">Delete</button></td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">No variations yet. Add the first one above.</p>'}
+  <p class="from">Approved variations change the revised contract value on the Overview. Coming later: line-by-line build-up, PDFs and the labour hours link.</p></div>`}
+};
+function renderVarTotals(){const el=$('#vtot');if(!el)return;const f=figures();el.innerHTML=kpi('Approved',money(f.appr),'',1)+kpi('Draft and submitted',money(f.pend))+kpi('Rejected / withdrawn',money(f.rejected))+kpi('Margin on approved',money(f.margin));
+ document.querySelectorAll('tr[data-id]').forEach(tr=>{const v=S.vars.find(x=>x.id===tr.dataset.id);if(v)tr.querySelector('[data-m]').textContent=money(num(v.sell)-num(v.cost))})}
+function soon(s){return `<div class="card soon"><h2>${s.l}</h2><p class="meta">Coming in stage ${s.st}. This section will have:</p><ul>${s.will.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="from">Brings together: ${esc(s.from)}</p></div>`}
+function render(){renderSide();const p=P();
+ if(!S.pid||!S.projects[S.pid]){$('#ttl').textContent='Oxford PM';$('#meta').textContent='';$('#view').innerHTML=Object.keys(S.projects).length?'<p class="empty">Pick a project on the left.</p>':'<p class="empty">No projects yet. Add one in the sidebar.</p>';return}
+ const s=SECTIONS.find(x=>x.id===S.view)||SECTIONS[0];
+ $('#ttl').textContent=(p.jobNo||'')+' · '+(p.name||'');
+ $('#meta').innerHTML=`<b>${esc(s.l)}</b>${p.pm?' · PM '+esc(p.pm):''}${p.periodEnding?' · Period ending '+esc(new Date(p.periodEnding+'T00:00').toLocaleDateString('en-AU',{day:'numeric',month:'short',year:'numeric'})):''}`;
+ $('#view').innerHTML=V[s.id]?V[s.id]():soon(s);if(s.id==='variations')renderVarTotals()}
+
+/* ---- edits ---- */
+$('#view').addEventListener('input',e=>{const t=e.target;
+ if(t.dataset.f){const k=t.dataset.f;const isNum=/^(originalContract|tenderedHours|tenderedRate|labourRate|myobCash|otherForecast|otherToDate|retentionPct)$/.test(k);saveField(k,isNum?(t.value.trim()===''?'':num(t.value)):t.value)}
+ if(t.dataset.vf){const id=t.closest('tr').dataset.id,k=t.dataset.vf;saveVar(id,k,/^(sell|cost)$/.test(k)?(t.value.trim()===''?'':num(t.value)):t.value)}});
+$('#view').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==='name'||t.dataset.f==='jobNo'||t.dataset.f==='pm'||t.dataset.f==='periodEnding')render()});
+$('#view').addEventListener('click',e=>{const yn=e.target.closest('[data-yn]');if(yn){saveField('n'+yn.dataset.yn,yn.dataset.y);yn.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===yn))}
+ if(e.target.id==='addv'){const id='v'+Date.now();const n=S.vars.length+1;const v={id,ref:'V'+String(n).padStart(3,'0'),status:'Draft',order:Date.now()};S.vars.push(v);store.write('projects/'+S.pid+'/variations/'+id,v);render()}
+ const del=e.target.closest('[data-del]');if(del){if(del.dataset.sure){const id=del.closest('tr').dataset.id;S.vars=S.vars.filter(v=>v.id!==id);store.remove('projects/'+S.pid+'/variations/'+id);render()}else{del.dataset.sure=1;del.textContent='Sure?';del.classList.add('red');setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent='Delete';del.classList.remove('red')}},3000)}}});
+
+/* ---- live data ---- */
+function busy(){const a=document.activeElement;return a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
+function watchVars(){if(S.unsubV){S.unsubV();S.unsubV=null}S.vars=[];if(!S.db||!S.pid)return;
+ S.unsubV=S.db.collection('projects/'+S.pid+'/variations').onSnapshot(q=>{S.vars=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.order||0)-(b.order||0));if(!busy())render()},()=>saving('bad'))}
+readHash();render();
+const t=setTimeout(()=>{$('#banner').innerHTML='<div class="banner">Still connecting to the saved data. If this stays, reload the page.</div>'},10000);
+(async()=>{let db=null;try{db=await window.claude?.use('db')}catch(e){}
+ if(!db){clearTimeout(t);$('#banner').innerHTML='<div class="banner">Saved data isn\'t available here, so changes won\'t be kept. Open this page signed in to Claude.</div>';$('#view').innerHTML='<p class="empty">No saved data in this view.</p>';return}
+ S.db=db;db.collection('projects').onSnapshot(q=>{clearTimeout(t);$('#banner').innerHTML='';const next={};q.docs.forEach(d=>next[d.id]={...d.data()});S.projects=next;if(!S.pid||!next[S.pid]){const first=Object.keys(next).sort()[0];if(first&&!location.hash&&S.pid!==first){S.pid=first;watchVars()}}saving('ok');if(!busy())render();else renderSide()},()=>{clearTimeout(t);saving('bad')});
+ watchVars()})();
+}
+</script>
+</body></html>
