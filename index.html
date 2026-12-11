@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en-AU"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Oxford PM</title>
+<link rel="icon" href="brand/icon-192.png"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0f3b25">
 <meta name="claude:search" content="Project management software for an electrical contractor. Pick a project in the green sidebar and work through sections for site, money in, money out and forecasts. Includes project details, a contract notices checklist, a variation register and an overview of contract value and variations. Similar to a construction job costing and progress claim system.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@100..125,500..800&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -88,7 +89,7 @@ input[type=checkbox]{width:22px;height:22px;accent-color:var(--green)}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
 <div class="app">
 <aside id="side">
-  <div class="brand"><svg width="34" height="38" viewBox="0 0 34 38" aria-hidden="true"><path d="M17 1 32 6v12c0 9-6.5 15.5-15 19C8.5 33.5 2 27 2 18V6z" fill="#1d7a44" stroke="#c9a13b" stroke-width="2"/><path d="M17 9v20M10 16h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg><div><b>Oxford PM</b><small>Oxford Electrical Group</small></div></div>
+  <div class="brand"><img src="brand/emblem.png" alt="" width="44" height="44" style="object-fit:contain"><div><b>Oxford PM</b><small>Oxford Electrical Group</small></div></div>
   <div class="lbl">Projects</div>
   <div id="plist"><div class="lbl">Loading projects…</div></div>
   <form class="addp" id="addp"><div class="lbl" style="padding:6px 2px 0">Add a project</div><input id="npJob" placeholder="Job no., e.g. OX70" aria-label="Job number" required><input id="npName" placeholder="Project name" aria-label="Project name" required><button>+ Add project</button></form>
@@ -226,7 +227,8 @@ async function writeWholeClaim(st){cDirty=true;saving('busy');
  cDirty=false}
 async function saveAllSecs(){for(let i=0;i<CS.claim.secs.length;i++)await store.write(cBase()+'/claimsecs/'+secId(i),{lines:CS.claim.secs[i].lines},true)}
 
-function noClaim(){return `<div class="card"><h2>Bring in the claim</h2><p>There's no claim for this project yet. Open the old Progress Claims app, press <b>Save backup</b>, then drop that file here. Every line, the % complete, the tick sheets and the claim history come across as they are.</p>
+function localClaim(){try{const st=JSON.parse(localStorage.getItem('pc3-state')||'null');return st&&st.claim&&st.claim.secs&&st.claim.secs.length?st:null}catch(e){return null}}
+function noClaim(){const lc=localClaim();return `<div class="card"><h2>Bring in the claim</h2>${lc?`<div class="banner">The Progress Claims app on this computer has <b>${esc(lc.meta.project||'a claim')}, claim ${esc(lc.meta.claimNo)}</b>. <button class="btn" type="button" id="useLocal" style="margin-left:8px">Bring it in</button></div>`:''}<p>There's no claim for this project yet. Open the old Progress Claims app, press <b>Save backup</b>, then drop that file here. Every line, the % complete, the tick sheets and the claim history come across as they are.</p>
  <div class="drop" id="dropJ"><b>Drop the claim backup (.json) here</b><br><label class="btn" style="display:inline-flex;margin-top:10px">Choose file<input type="file" id="fJson" accept=".json,application/json" hidden></label></div>
  <p class="from">This is a one-off. After this the claim lives here and saves online for everyone.</p>${cMsg?`<div class="banner">${esc(cMsg)}</div>`:''}</div>`}
 function building(){const lv=CR.levels;const cell=(k,label)=>{const L=lv[k];if(!L||!L.sum)return `<div class="lv nil"><span>${label}</span></div>`;const f=Math.max(0,Math.min(1,L.claimed/L.sum));return `<div class="lv${Math.abs(L.this)>=0.005?' mv':''}" title="${esc(label)}: ${money(L.claimed)} of ${money(L.sum)} claimed${Math.abs(L.this)>=0.005?', this claim '+money(L.this):''}"><i style="width:${f*100}%"></i><span>${label}</span><b>${Math.round(f*100)}%</b></div>`};
@@ -308,6 +310,7 @@ $('#view').addEventListener('change',e=>{const t=e.target;
  if(t.dataset.cor&&CS){const [lv,k]=t.dataset.cor.split('|');const c=CS.w.corridors[tickT]||(CS.w.corridors[tickT]={});(c[lv]||(c[lv]={}))[k]=t.checked;recalc();saveWork()}
  if(t.hasAttribute('data-pct')||t.dataset.act)render();if(t.dataset.f==='name'||t.dataset.f==='jobNo'||t.dataset.f==='pm'||t.dataset.f==='periodEnding')render()});
 $('#view').addEventListener('click',e=>{
+ if(e.target.id==='useLocal'){const st=localClaim();if(st){e.target.disabled=true;e.target.textContent='Bringing it in…';CS=st;recalc();render();writeWholeClaim(st).then(()=>render())}return}
  const sf=e.target.closest('[data-schf]');if(sf){schF=sf.dataset.schf;render();return}
  if(e.target.closest('[data-chk]')){schF='check'}
  const tt=e.target.closest('[data-tt]');if(tt){tickT=tt.dataset.tt;tickLv='';render();return}
@@ -326,6 +329,12 @@ function busy(){const a=document.activeElement;return a&&$('#view').contains(a)&
 function watchVars(){watchClaim();if(S.unsubV){S.unsubV();S.unsubV=null}S.vars=[];if(!S.db||!S.pid)return;
  S.unsubV=S.db.collection('projects/'+S.pid+'/variations').onSnapshot(q=>{S.vars=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.order||0)-(b.order||0));if(!busy())render()},()=>saving('bad'))}
 readHash();render();
+/* one-off loading of data from the old apps (projects, variations, and the claim kept in this browser) */
+window.oxImport=async pack=>{if(!S.db)return 'Not signed in';const log=[];
+ for(const [id,p] of Object.entries(pack.projects||{})){await S.db.doc('projects/'+id).set(p);log.push('project '+id)}
+ for(const [pid,vs] of Object.entries(pack.variations||{})){for(const v of vs)await S.db.doc('projects/'+pid+'/variations/'+v.id).set(v);log.push(vs.length+' variations '+pid)}
+ if(pack.claimFromLocal){const st=localClaim();if(st){S.pid=pack.claimFromLocal;await writeWholeClaim(st);log.push('claim '+st.meta.claimNo+' into '+pack.claimFromLocal)}else log.push('no claim kept in this browser')}
+ return log.join(', ')};
 /* ---- where the data lives: Supabase when hosted (GitHub Pages), the built-in database inside the Claude preview ---- */
 const SB_URL='https://mmdcjgadjezgjoeceqxe.supabase.co',SB_KEY='sb_publishable_XuybVdAmk3SxjMV12F3KaQ_cv7a_--4';
 function startWith(db){S.db=db;$('#addp').hidden=false;const t=setTimeout(()=>{$('#banner').innerHTML='<div class="banner">Still connecting to the saved data. If this stays, reload the page.</div>'},10000);
@@ -346,7 +355,7 @@ function supabaseDb(sb){
    const run=async()=>{const r=await sb.from('docs').select('path,data').eq('parent',c);if(r.error){err&&err(r.error);return}cb({docs:r.data.map(x=>({id:x.path.split('/').pop(),data:()=>x.data}))})};
    const f=()=>{clearTimeout(f.t);f.t=setTimeout(run,200)};(subs[c]||(subs[c]=new Set())).add(f);run();return()=>subs[c].delete(f)}}}}}
 function loginView(sb,msg){$('#addp').hidden=true;$('#ttl').textContent='Oxford PM';$('#meta').textContent='Sign in to see your projects.';$('#plist').innerHTML='<div class="lbl">Sign in to see projects.</div>';
- $('#view').innerHTML=`<form class="card" id="login" style="max-width:420px"><h2>Sign in</h2><div class="grid" style="grid-template-columns:1fr"><label class="f">Email<input class="i" type="email" id="lgE" autocomplete="username" required></label><label class="f">Password<input class="i" type="password" id="lgP" autocomplete="current-password" required></label></div><p class="warn" id="lgM">${esc(msg||'')}</p><button class="btn">Sign in</button><p class="from">Ask Anthony to add you if you don't have a login.</p></form>`;
+ $('#view').innerHTML=`<form class="card" id="login" style="max-width:420px"><img src="brand/wordmark.png" alt="Oxford Electrical Group" style="height:44px;margin-bottom:14px;background:#fff;border-radius:6px;padding:4px 8px"><h2>Sign in</h2><div class="grid" style="grid-template-columns:1fr"><label class="f">Email<input class="i" type="email" id="lgE" autocomplete="username" required></label><label class="f">Password<input class="i" type="password" id="lgP" autocomplete="current-password" required></label></div><p class="warn" id="lgM">${esc(msg||'')}</p><button class="btn">Sign in</button><p class="from">Ask Anthony to add you if you don't have a login.</p></form>`;
  $('#login').addEventListener('submit',async e=>{e.preventDefault();$('#lgM').textContent='Signing in…';const {error}=await sb.auth.signInWithPassword({email:$('#lgE').value.trim(),password:$('#lgP').value});if(error)$('#lgM').textContent='That email and password did not match.'})}
 readHash();render();
 (async()=>{
