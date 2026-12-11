@@ -64,6 +64,24 @@ td input.i,td select.i{font-size:14px;min-height:38px;padding:6px 8px}
 .menu{display:none}
 .bars .row{display:grid;grid-template-columns:150px minmax(0,1fr) 120px;gap:10px;align-items:center;margin:8px 0;font-size:14px}
 .bar{height:12px;background:var(--bg);border-radius:6px;overflow:hidden;border:1px solid var(--line)}.bar i{display:block;height:100%;background:var(--green)}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}.two>.card{margin:0}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;margin-bottom:10px}
+.drop{border:2px dashed var(--green);border-radius:12px;padding:22px;text-align:center;background:light-dark(#f1f8f3,#14221a);margin:12px 0}.drop.over{background:light-dark(#dff0e5,#1c3326)}
+.warn{color:var(--amber);font-size:12px;font-weight:600;margin-top:2px}
+.lnk{background:none;border:0;color:var(--green);font-weight:700;text-decoration:underline;padding:0;min-height:0}
+tr.sh td{background:var(--bg);font-weight:700;font-size:13px;padding-top:12px}
+tr.fl td:first-child{box-shadow:inset 3px 0 var(--amber)}
+.kpis.small .kpi b{font-size:20px}
+.bld{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.tw h3{font-size:13px;margin:0 0 4px}.tw.base{margin-top:10px}.bgrid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px}
+.lv{position:relative;height:16px;margin-bottom:2px;background:var(--bg);border:1px solid var(--line);border-radius:3px;overflow:hidden;font-size:10px;line-height:14px}
+.lv i{position:absolute;inset:0 auto 0 0;background:var(--green);opacity:.75}.lv span{position:relative;padding-left:4px;font-weight:600}.lv b{position:absolute;right:4px;top:0;font-weight:600}
+.lv.mv{border:2px solid var(--gold)}.lv.nil{opacity:.35}
+.lvbox{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}.lvbox h3{font-size:16px;margin-bottom:6px}
+.corr{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;margin-bottom:6px}
+.ug td,.ug th{text-align:center}.ug td:first-child{text-align:left}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--green)}
+@media(max-width:1000px){.two{grid-template-columns:1fr}}
 @media(max-width:900px){.app{grid-template-columns:1fr}aside{position:fixed;inset:0 auto 0 0;width:min(300px,86vw);z-index:5;transform:translateX(-100%);transition:transform .2s}aside.open{transform:none;box-shadow:0 0 0 100vmax #0006}.menu{display:inline-flex;background:var(--side);color:#fff;border:0;border-radius:8px;padding:8px 14px;min-height:42px;margin-bottom:12px}}
 @media(max-width:600px){.bars .row{grid-template-columns:1fr}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
 @media(prefers-reduced-motion:reduce){aside{transition:none}}
@@ -82,6 +100,7 @@ td input.i,td select.i{font-size:14px;min-height:38px;padding:6px 8px}
   <div id="view"><p class="empty">Connecting to the saved data…</p></div>
 </main>
 </div>
+<script src="model.js"></script>
 <script>
 {
 const SECTIONS=[
@@ -93,7 +112,11 @@ const SECTIONS=[
  {id:'drawings',g:'Site',l:'Drawings & take off',st:4,will:['Drawing register from Aconex, electrical first','Take off: upload PDFs and a legend, count symbols'],from:'Oxford Reporting: Drawings, Take off'},
  {id:'programme',g:'Site',l:'Programme',st:4,will:['Gantt chart with links, critical path and crew hours'],from:'Oxford Reporting: Programme'},
  {id:'notes',g:'Site',l:'To do, defects & RFIs',st:4,will:['Shared notebook: site meetings, defects, RFIs, to do'],from:'Oxford Reporting: To Do List'},
- {id:'claim',g:'Money in',l:'Progress claim',st:2,will:['One claim schedule with every PayApps line','Done on site % next to claim %, with a warning when the claim is ahead of the work','Building picture shaded by level','Check against the PayApps export, line by line','Claim history, retention, and the claim report'],from:'Oxford Reporting: Progress claim, Claim viewer · Progress Claims app'},
+ {id:'claim',g:'Money in',l:'Progress claim',st:1},
+ {id:'schedule',g:'Money in',l:'Claim schedule',st:1},
+ {id:'ticks',g:'Money in',l:'Unit tick sheets',st:1},
+ {id:'payapps',g:'Money in',l:'App vs PayApps',st:1},
+ {id:'history',g:'Money in',l:'Claim history',st:1},
  {id:'variations',g:'Money in',l:'Variations',st:1},
  {id:'cashflow',g:'Money in',l:'Cash flow',st:2,will:['Monthly forecast claims and costs, actuals, cumulative sales against cost, retention'],from:'Oxford Reporting: Cash flow'},
  {id:'orders',g:'Money out',l:'Purchase orders & MOSD',st:3,will:['POs with PDFs, revisions, retention and sections','MOSD delivery schedules per PO'],from:'Oxford Reporting: Orders & invoices, MOSD'},
@@ -157,9 +180,10 @@ const V={
  overview(){const f=figures(),p=P();const yes=NOTICES.filter((n,i)=>p['n'+i]==='Yes').length;
   const done=SECTIONS.filter(s=>s.st===1).length;
   return `<div class="kpis">${kpi('Revised contract',short(f.rev),`${money(f.orig)} original ${f.appr<0?'−':'+'} ${money(Math.abs(f.appr)).replace('−','')} approved variations`,1)}${kpi('Approved variations',short(f.appr),`${S.vars.filter(v=>v.status==='Approved').length} of ${S.vars.length} variations`)}${kpi('Pending variations',short(f.pend),'Draft and submitted')}${kpi('Tendered labour value',short(f.tlv),f.th?`${f.th.toLocaleString('en-AU')} hrs × ${money(f.tr)}/hr`:'Enter tendered hours in Project details')}</div>
+  ${CR?`<div class="kpis">${kpi('Claimed to date',short(CR.claimed),pc(CR.revised?CR.claimed/CR.revised*100:0)+' of claim contract')}${kpi('Approved to date',short(CR.histApproved),CS.claim.hist.length+' claims approved')}${kpi('This claim PC'+esc(CS.meta.claimNo),money(CR.this),CR.flags.length?CR.flags.length+' lines to check':'No lines to check')}${kpi('Retention held',short(CR.histRet),'')}</div>`:''}
   <div class="card"><h2>Contract value</h2><div class="bars">${[['Original contract',f.orig],['Approved variations',f.appr],['Revised contract',f.rev],['Pending variations',f.pend]].map(([l,n])=>{const max=Math.max(f.orig,f.rev,1);return `<div class="row"><span>${l}</span><div class="bar"><i style="width:${Math.min(100,Math.abs(n)/max*100)}%;${n<0?'background:var(--red)':''}"></i></div><span class="num">${money(n)}</span></div>`}).join('')}</div></div>
   <div class="card"><h2>Contract notices</h2><p class="meta">${yes} of ${NOTICES.length} items marked yes in Project details.${p.risks?' Key risks: '+esc(p.risks):''}</p></div>
-  <div class="card"><h2>What's still to come</h2><p class="meta">Cost, margin, % invoiced and % complete show here once the claim (stage 2), POs and invoices (stage 3) and site hours (stage 4) are in. ${done} of ${SECTIONS.length} sections are built so far.</p></div>`},
+  <div class="card"><h2>What's still to come</h2><p class="meta">Cost, margin and cost to complete show here once POs and invoices (stage 3) and site hours (stage 4) are in. ${done} of ${SECTIONS.length} sections are built so far.</p></div>`},
  details(){const p=P();const fld=(k,l,t='text',full)=>`<label class="f"${full?' style="grid-column:1/-1"':''}>${l}${t==='area'?`<textarea class="i" data-f="${k}">${esc(p[k])}</textarea>`:`<input class="i${t==='money'?' num':''}" data-f="${k}" ${t==='money'||t==='n'?'inputmode="decimal"':''} ${t==='date'?'type="date"':''} value="${esc(t==='money'&&p[k]!==undefined&&p[k]!==''?num(p[k]).toLocaleString('en-AU'):p[k])}">`}</label>`;
   return `<div class="card"><h2>Project</h2><div class="grid">${fld('name','Project name')}${fld('jobNo','Job number')}${fld('periodEnding','Period ending','date')}${fld('start','Project start date','date')}${fld('finish','Project finish date','date')}${fld('pm','Project manager')}${fld('directReport','Direct report')}${fld('siteManagers','Site managers')}${fld('client','Client / builder')}${fld('assessor','Claim assessor')}${fld('address','Site address (printed on every PO)','text',1)}${fld('description','Project description','area',1)}${fld('risks','Comments and key risk areas','area',1)}</div></div>
   <div class="card"><h2>Contract figures <span class="meta" style="font-weight:400">· ex GST</span></h2><div class="grid">${fld('originalContract','Original contract value $','money')}${fld('retentionPct','Retention %','n')}${fld('tenderedHours','Total tendered hours','n')}${fld('tenderedRate','Tendered rate $/hr','money')}${fld('labourRate','Labour rate override $/hr','money')}${fld('myobCash','Cash position (from MYOB) $','money')}${fld('otherForecast','Other forecast costs $','money')}${fld('otherToDate','Other costs to date $','money')}</div><p class="from">Revised contract value is worked out from the Variations register.</p></div>
@@ -170,6 +194,95 @@ const V={
 };
 function renderVarTotals(){const el=$('#vtot');if(!el)return;const f=figures();el.innerHTML=kpi('Approved',money(f.appr),'',1)+kpi('Draft and submitted',money(f.pend))+kpi('Rejected / withdrawn',money(f.rejected))+kpi('Margin on approved',money(f.margin));
  document.querySelectorAll('tr[data-id]').forEach(tr=>{const v=S.vars.find(x=>x.id===tr.dataset.id);if(v)tr.querySelector('[data-m]').textContent=money(num(v.sell)-num(v.cost))})}
+/* ================= stage 2: progress claim =================
+   Stored per project:  projects/{pid}/claim/meta      {meta, av, hist, pay}
+                        projects/{pid}/claim/workings  {w}   (tick sheets and site workings)
+                        projects/{pid}/claimsecs/{id}  {name, order, lines}
+   CS is the working copy in the old Progress Claims app's shape, so its claim engine (model.js) runs unchanged. */
+const pc=f=>(Math.round((+f||0)*100)/100).toLocaleString('en-AU',{maximumFractionDigits:2})+'%';
+const clone=o=>JSON.parse(JSON.stringify(o??null));
+let CS=null,CR=null,unsubC=[],cDirty=false,schQ='',schF='all',schSec='',tickT='A',tickLv='',cMsg='';
+const cBase=()=>'projects/'+S.pid;
+function buildCS(){const m=S.cl&&S.cl.meta;if(!m||!S.cl.secs.length){CS=null;CR=null;return}
+ CS={v:3,meta:clone(m.meta)||{},claim:{secs:S.cl.secs.map(s=>({name:s.name,lines:clone(s.lines)||[]})),av:clone(m.av)||[],hist:clone(m.hist)||[]},w:S.cl.work&&S.cl.work.w?clone(S.cl.work.w):blankWorkings(),pay:clone(m.pay)};
+ recalc()}
+function recalc(){try{CR=CS?calc(CS):null}catch(e){CR=null;cMsg='The claim could not be worked out: '+e.message}}
+function watchClaim(){unsubC.forEach(u=>u());unsubC=[];S.cl={meta:null,work:null,secs:[],got:0};CS=null;CR=null;if(!S.db||!S.pid)return;
+ const done=()=>{if(S.cl.got===3&&!cDirty){buildCS();if(!busy())render()}};
+ unsubC.push(S.db.collection(cBase()+'/claim').onSnapshot(q=>{S.cl.meta=null;S.cl.work=null;q.docs.forEach(d=>{if(d.id==='meta')S.cl.meta=d.data();if(d.id==='workings')S.cl.work=d.data()});S.cl.got|=1;done()},()=>saving('bad')));
+ unsubC.push(S.db.collection(cBase()+'/claimsecs').onSnapshot(q=>{S.cl.secs=q.docs.map(d=>({...d.data(),_id:d.id})).sort((a,b)=>(a.order||0)-(b.order||0));S.cl.got|=2;done()},()=>saving('bad')))}
+const secId=i=>S.cl.secs[i]?S.cl.secs[i]._id:'s'+String(i).padStart(3,'0');
+const ctimers={};
+function later(k,fn,ms=700){cDirty=true;clearTimeout(ctimers[k]);ctimers[k]=setTimeout(async()=>{delete ctimers[k];await fn();if(!Object.keys(ctimers).length)cDirty=false},ms)}
+const saveSec=si=>later('sec'+si,()=>store.write(cBase()+'/claimsecs/'+secId(si),{lines:CS.claim.secs[si].lines},true));
+const saveMeta=()=>later('meta',()=>store.write(cBase()+'/claim/meta',{meta:CS.meta,av:CS.claim.av,hist:CS.claim.hist,pay:CS.pay||null},true));
+const saveWork=()=>later('work',()=>store.write(cBase()+'/claim/workings',{w:CS.w}),900);
+async function writeWholeClaim(st){cDirty=true;saving('busy');
+ const old=S.cl.secs.map(s=>s._id);
+ await store.write(cBase()+'/claim/meta',{meta:st.meta||{},av:st.claim.av||[],hist:st.claim.hist||[],pay:st.pay||null});
+ await store.write(cBase()+'/claim/workings',{w:st.w||blankWorkings()});
+ const ids=[];for(let i=0;i<st.claim.secs.length;i++){const id='s'+String(i).padStart(3,'0');ids.push(id);await store.write(cBase()+'/claimsecs/'+id,{name:st.claim.secs[i].name,order:i,lines:st.claim.secs[i].lines})}
+ for(const id of old)if(!ids.includes(id))await store.remove(cBase()+'/claimsecs/'+id);
+ cDirty=false}
+async function saveAllSecs(){for(let i=0;i<CS.claim.secs.length;i++)await store.write(cBase()+'/claimsecs/'+secId(i),{lines:CS.claim.secs[i].lines},true)}
+
+function noClaim(){return `<div class="card"><h2>Bring in the claim</h2><p>There's no claim for this project yet. Open the old Progress Claims app, press <b>Save backup</b>, then drop that file here. Every line, the % complete, the tick sheets and the claim history come across as they are.</p>
+ <div class="drop" id="dropJ"><b>Drop the claim backup (.json) here</b><br><label class="btn" style="display:inline-flex;margin-top:10px">Choose file<input type="file" id="fJson" accept=".json,application/json" hidden></label></div>
+ <p class="from">This is a one-off. After this the claim lives here and saves online for everyone.</p>${cMsg?`<div class="banner">${esc(cMsg)}</div>`:''}</div>`}
+function building(){const lv=CR.levels;const cell=(k,label)=>{const L=lv[k];if(!L||!L.sum)return `<div class="lv nil"><span>${label}</span></div>`;const f=Math.max(0,Math.min(1,L.claimed/L.sum));return `<div class="lv${Math.abs(L.this)>=0.005?' mv':''}" title="${esc(label)}: ${money(L.claimed)} of ${money(L.sum)} claimed${Math.abs(L.this)>=0.005?', this claim '+money(L.this):''}"><i style="width:${f*100}%"></i><span>${label}</span><b>${Math.round(f*100)}%</b></div>`};
+ const tower=t=>{let h='';for(let n=t.levels;n>=1;n--)h+=cell(t.id+'|L'+n,'L'+n);h+=cell(t.id+'|UG','UG')+cell(t.id+'|LG','LG');return `<div class="tw"><h3>Building ${t.id}</h3>${h}</div>`};
+ return `<div class="bld">${TOWERS.map(tower).join('')}</div><div class="tw base"><h3>Lower floors</h3><div class="bgrid">${['UG','LG','B1','B2','B3'].map(l=>cell('LF|'+l,l)).join('')}</div></div><p class="from">Bars show how much of each level is claimed to date. Gold edge: moves this claim.</p>`}
+Object.assign(V,{
+ claim(){if(!CS)return noClaim();const R=CR,m=CS.meta;const prevAppr=R.histApproved;
+  return `${cMsg?`<div class="banner">${esc(cMsg)}</div>`:''}<div class="card"><div class="grid">
+   <label class="f">Claim no.<input class="i" data-m="claimNo" value="${esc(m.claimNo)}"></label><label class="f">Claim date<input class="i" data-m="claimDate" value="${esc(m.claimDate)}" placeholder="dd/mm/yyyy"></label><label class="f">Assessor<input class="i" data-m="assessor" value="${esc(m.assessor)}"></label><label class="f">Retention %<input class="i num" inputmode="decimal" data-m="retention" value="${esc(m.retention)}"></label></div></div>
+  <div class="kpis">${kpi('This claim (ex GST)',money(R.this),`${R.moved.length} lines moved`,1)}${kpi('Retention '+R.retPct+'%',money(-R.ret),'')}${kpi('This claim less retention',money(R.net),'')}${kpi('Plus GST',money(R.this*1.1),'Payment incl. GST')}</div>
+  <div class="kpis">${kpi('Contract works',short(R.contract))}${kpi('Approved variations',short(R.variations))}${kpi('Claimed to date',short(R.claimed),pc(R.revised?R.claimed/R.revised*100:0)+' of revised contract')}${kpi('Previously approved',short(prevAppr),CS.claim.hist.length?CS.claim.hist[0].no+' to '+CS.claim.hist[CS.claim.hist.length-1].no:'')}</div>
+  ${R.flags.length?`<div class="banner"><b>${R.flags.length} lines to check</b> before submitting: claimed above the work done on site, over 100%, or going backwards. <a href="#${S.pid}-schedule" data-chk>See them in the claim schedule</a>.</div>`:''}
+  <div class="two"><div class="card"><h2>The building</h2>${building()}</div>
+  <div class="card"><h2>This claim by section</h2><div class="scroll"><table><thead><tr><th>Section</th><th class="num">This claim</th></tr></thead><tbody>${R.bySec.filter(s=>Math.abs(s.this)>=0.005).map(s=>`<tr><td>${esc(s.name)}</td><td class="num">${money(s.this)}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>${money(R.this)}</b></td></tr></tbody></table></div></div></div>`},
+ schedule(){if(!CS)return noClaim();const R=CR;
+  const q=schQ.trim().toLowerCase();let rows=R.lines.filter(x=>(!schSec||String(x.si)===schSec)&&(schF==='all'||(schF==='moved'&&Math.abs(x.this)>=0.005)||(schF==='check'&&x.flag))&&(!q||(x.line.id+' '+x.line.desc+' '+x.secName).toLowerCase().includes(q)));
+  const flagTxt={over:'Claim is above the work done',over100:'Over 100%',neg:'Goes backwards'};
+  let last=-1;
+  return `<div class="card"><div class="tools"><input class="i" type="search" id="schQ" placeholder="Search item or description" value="${esc(schQ)}" style="max-width:260px"><select class="i" id="schSec" style="max-width:320px"><option value="">All sections</option>${CS.claim.secs.map((s,i)=>`<option value="${i}"${String(i)===schSec?' selected':''}>${esc(s.name)}</option>`).join('')}</select><div class="yn">${[['all','All lines'],['moved','Moved this claim'],['check','To check ('+R.flags.length+')']].map(([k,l])=>`<button type="button" data-schf="${k}" aria-pressed="${schF===k}">${l}</button>`).join('')}</div><span class="meta" style="margin-left:auto">This claim <b>${money(R.this)}</b></span></div>
+  <p class="meta">Type the cumulative % complete as it goes into PayApps. "Done" comes from the tick sheets where they cover a line, otherwise type it. Click a done % to claim it.</p>
+  <div class="scroll"><table class="sch"><thead><tr><th>Item</th><th>Description</th><th class="num">Contract sum</th><th class="num">Prev. approved</th><th class="num">Done on site</th><th class="num">Claim %</th><th class="num">This claim</th></tr></thead><tbody>${rows.length?rows.map(x=>{const h=x.si!==last?(last=x.si,`<tr class="sh"><td colspan="7">${esc(x.secName)}</td></tr>`):'';const d=x.done;
+   return h+`<tr data-si="${x.si}" data-li="${x.li}"${x.flag?' class="fl"':''}><td>${esc(x.line.id)}</td><td>${esc(x.line.desc)}${x.flag?`<div class="warn">${flagTxt[x.flag]}</div>`:''}${x.work&&x.work.warn?`<div class="warn">${esc(x.work.warn)}</div>`:''}</td><td class="num">${money(x.sum)}</td><td class="num">${money(x.prev)}<br><small class="meta">${pc(x.prevPct)}</small></td><td class="num">${x.work?`<button type="button" class="lnk" data-use="${d}" title="${esc(x.work.how)}">${pc(d)}</button><br><small class="meta">from tabs</small>`:`<input class="i num" data-act="${x.si}|${x.li}" inputmode="decimal" value="${x.line.act==null?'':esc(x.line.act)}" style="width:80px" aria-label="Done on site %">`}</td><td class="num"><input class="i num" data-pct inputmode="decimal" value="${esc(x.pct)}" style="width:86px" aria-label="Claim %"></td><td class="num" data-th>${money(x.this)}</td></tr>`}).join(''):'<tr><td colspan="7" class="empty">No lines match.</td></tr>'}</tbody></table></div></div>`},
+ ticks(){if(!CS)return noClaim();const W=CS.w;const list=W.apartments[tickT]||[];
+  const lvls={};list.forEach((u,i)=>{const ul=unitLevel(u.unit);const k=ul?ul.lv:'?';(lvls[k]=lvls[k]||[]).push([u,i])});
+  const ord=Object.keys(lvls).sort((a,b)=>{const n=x=>x[0]==='L'?+x.slice(1):x==='UG'?0:x==='LG'?-1:-9;return n(b)-n(a)});
+  const show=tickLv&&lvls[tickLv]?[tickLv]:ord;
+  const tot=s=>list.filter(u=>u[s]).length;
+  return `<div class="card"><div class="tools"><div class="yn">${TOWERS.map(t=>`<button type="button" data-tt="${t.id}" aria-pressed="${t.id===tickT}">Building ${t.id} · ${(W.apartments[t.id]||[]).length}</button>`).join('')}</div><select class="i" id="tickLv" style="max-width:200px"><option value="">All levels</option>${ord.map(l=>`<option value="${l}"${l===tickLv?' selected':''}>${esc(lvName(l))}</option>`).join('')}</select></div>
+  <div class="kpis small">${STAGES.map(([k,l])=>kpi(l,`${tot(k)} / ${list.length}`,pc(list.length?tot(k)/list.length*100:0))).join('')}</div>
+  <p class="meta">Tick each unit as each stage is done. Rough in, fit off and DB ticks set the apartment claim lines for that level; corridor ticks set the lobby lines.</p>
+  ${show.map(lv=>{const c=(W.corridors[tickT]||{})[lv]||{};return `<div class="lvbox"><h3>${esc(lvName(lv))} <span class="meta">· ${lvls[lv].length} units</span></h3>${lv[0]==='L'?`<div class="corr">Corridor: ${['rough','fit','test'].map(k=>`<label><input type="checkbox" data-cor="${lv}|${k}"${c[k]?' checked':''}> ${({rough:'rough in',fit:'fit off',test:'tested'})[k]}</label>`).join('')}</div>`:''}<div class="scroll"><table class="ug"><thead><tr><th>Unit</th>${STAGES.map(s=>`<th>${s[1]}</th>`).join('')}</tr></thead><tbody>${lvls[lv].map(([u,i])=>`<tr><td><b>${esc(u.unit)}</b></td>${STAGES.map(([k,l])=>`<td><input type="checkbox" data-u="${i}|${k}"${u[k]?' checked':''} aria-label="${esc(u.unit)} ${l}"></td>`).join('')}</tr>`).join('')}</tbody></table></div></div>`}).join('')||'<p class="empty">No units listed for this building.</p>'}
+  <p class="from">The other workings (design, site establishment, temps, deckwork, lighting, switchboards, trays) came across from the old app and still count towards "done on site". Their own screens come next.</p></div>`},
+ payapps(){if(!CS)return noClaim();const P=CR.pay;const all=[...CR.lines,...CR.av];const bad=all.filter(x=>x.cmp.st==='differ'||x.cmp.st==='missing');
+  return `<div class="card"><h2>Check against PayApps</h2><p class="meta">Export the claim from PayApps (Excel or CSV) and drop it here. Lines are matched on item number, then description and contract sum, and every difference is listed.</p>
+  <div class="drop" id="dropP"><b>Drop the PayApps export here</b><br><label class="btn" style="display:inline-flex;margin-top:10px">Choose file<input type="file" id="fPay" accept=".xlsx,.csv" hidden></label></div>${cMsg?`<div class="banner">${esc(cMsg)}</div>`:''}
+  ${CS.pay&&CS.pay.file?`<p class="from">Last import: ${esc(CS.pay.file)}, ${esc(CS.pay.when||'')}. Matched ${P.n} of ${P.of} app lines.</p>`:''}</div>
+  ${P.n?`<div class="kpis">${kpi('This claim in the app',money(P.appThis),'',1)}${kpi('This claim in PayApps',money(P.this))}${kpi('Difference',money(P.diff),P.ok?'Same in both':'Needs checking')}${kpi('Lines that differ',String(P.differ+P.missing),`${P.agree} agree · ${P.cents} cents out · ${P.extra} only in PayApps`)}</div>
+  <div class="card"><h2>${bad.length?'Lines that differ':'Every line agrees'}</h2>${bad.length?`<div class="scroll"><table class="stack"><thead><tr><th>Item</th><th>Description</th><th>Why</th><th class="num">App %</th><th class="num">PayApps %</th><th class="num">App this claim</th><th class="num">PayApps this claim</th></tr></thead><tbody>${bad.map(x=>`<tr><td>${esc(x.line.id)}</td><td>${esc(x.line.desc)}</td><td>${esc(x.cmp.st==='missing'?'Not found in PayApps':x.cmp.why.join(', '))}</td><td class="num">${pc(x.pct)}</td><td class="num">${x.pay?pc(x.pay.pct):'–'}</td><td class="num">${money(x.this)}</td><td class="num">${x.pay?money(x.pay.this):'–'}</td></tr>`).join('')}</tbody></table></div>`:'<p class="meta">The app and PayApps match line for line.</p>'}</div>`:''}`},
+ history(){if(!CS)return noClaim();const H=CS.claim.hist;let cum=0;
+  return `<div class="card"><h2>Claims so far</h2><div class="scroll"><table class="stack"><thead><tr><th>Claim</th><th>Date</th><th class="num">Submitted</th><th class="num">Approved</th><th class="num">Retention</th><th class="num">Cumulative approved</th></tr></thead><tbody>${H.map(h=>{cum+=num(h.approved);return `<tr><td>${esc(h.no)}</td><td>${esc(h.date)}</td><td class="num">${money(num(h.submitted))}</td><td class="num">${money(num(h.approved))}</td><td class="num">${money(num(h.approved)*num(h.ret)/100)} · ${esc(h.ret)}%</td><td class="num">${money(cum)}</td></tr>`}).join('')}
+  <tr><td>PC${esc(CS.meta.claimNo)} draft</td><td>${esc(CS.meta.claimDate)}</td><td class="num">${money(CR.this)}</td><td class="num">–</td><td class="num">${money(CR.ret)}</td><td class="num">${money(cum+CR.this)}</td></tr></tbody></table></div></div>
+  <div class="card"><h2>Record the approval for PC${esc(CS.meta.claimNo)}</h2><p class="meta">Once ${esc(CS.meta.assessor||'the assessor')} approves this claim, enter the approved amount. The claimed amounts become previously approved, and claim ${esc(num(CS.meta.claimNo)+1)} starts.</p>
+  <div class="tools"><label class="f">Approved amount (ex GST)<input class="i num" id="apAmt" inputmode="decimal" value="${esc(CR.this.toFixed(2))}"></label><label class="f">Date approved<input class="i" id="apDate" placeholder="dd/mm/yyyy" value="${esc(CS.meta.claimDate)}"></label><button class="btn" type="button" id="apGo">Record approval</button></div>
+  <p class="from">The approved amount must equal this claim. If the assessor changed lines, change those claim % first.</p></div>`}
+});
+function updRow(tr){const x=CR.lines.find(l=>l.si===+tr.dataset.si&&l.li===+tr.dataset.li);if(x)tr.querySelector('[data-th]').textContent=money(x.this)}
+async function readRows(file){const name=file.name.toLowerCase();
+ if(name.endsWith('.csv')){const t=await file.text();return t.split(/\r?\n/).map(line=>{const out=[];let cur='',q=false;for(const ch of line){if(ch==='"'){q=!q;continue}if(ch===','&&!q){out.push(cur);cur='';continue}cur+=ch}out.push(cur);return out})}
+ await new Promise((ok,no)=>{if(window.ExcelJS)return ok();const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js';s.onload=ok;s.onerror=()=>no(new Error('Could not load the Excel reader.'));document.head.appendChild(s)});
+ const wb=new ExcelJS.Workbook();await wb.xlsx.load(await file.arrayBuffer());const ws=wb.worksheets[0];const rows=[];
+ ws.eachRow({includeEmpty:true},r=>{rows.push(r.values.slice(1).map(x=>{if(x&&typeof x==='object'){if(x instanceof Date)return x.toISOString().slice(0,10);if('result' in x)return x.result;if(x.richText)return x.richText.map(t=>t.text).join('');if('text' in x)return x.text;return null}return x}))});return rows}
+async function importBackup(file){cMsg='';try{const st=JSON.parse(await file.text());if(!st||!st.claim||!Array.isArray(st.claim.secs)||!st.claim.secs.length)throw new Error('This file has no claim lines in it.');
+ if(!st.w)st.w=blankWorkings();st.claim.av=st.claim.av||[];st.claim.hist=st.claim.hist||[];
+ CS=st;recalc();render();await writeWholeClaim(st);cMsg='';render()}catch(e){cMsg='That file could not be read: '+e.message;render()}}
+async function importPay(file){cMsg='';try{const rows=await readRows(file);const P=payappsFromRows(rows);const m=matchPayapps(CS,P);CS.pay={extra:m.extra,file:file.name,when:new Date().toLocaleString('en-AU',{day:'numeric',month:'short',hour:'numeric',minute:'2-digit'})};recalc();render();saving('busy');await saveAllSecs();saveMeta()}catch(e){cMsg=e.message;render()}}
+
 function soon(s){return `<div class="card soon"><h2>${s.l}</h2><p class="meta">Coming in stage ${s.st}. This section will have:</p><ul>${s.will.map(w=>`<li>${esc(w)}</li>`).join('')}</ul><p class="from">Brings together: ${esc(s.from)}</p></div>`}
 function render(){renderSide();const p=P();
  if(!S.pid||!S.projects[S.pid]){$('#ttl').textContent='Oxford PM';$('#meta').textContent='';$('#view').innerHTML=Object.keys(S.projects).length?'<p class="empty">Pick a project on the left.</p>':'<p class="empty">No projects yet. Add one in the sidebar.</p>';return}
@@ -181,15 +294,36 @@ function render(){renderSide();const p=P();
 /* ---- edits ---- */
 $('#view').addEventListener('input',e=>{const t=e.target;
  if(t.dataset.f){const k=t.dataset.f;const isNum=/^(originalContract|tenderedHours|tenderedRate|labourRate|myobCash|otherForecast|otherToDate|retentionPct)$/.test(k);saveField(k,isNum?(t.value.trim()===''?'':num(t.value)):t.value)}
+ if(t.dataset.m&&CS){CS.meta[t.dataset.m]=t.dataset.m==='retention'?num(t.value):t.value;recalc();saveMeta()}
+ if(t.hasAttribute('data-pct')&&CS){const tr=t.closest('tr'),si=+tr.dataset.si,li=+tr.dataset.li;CS.claim.secs[si].lines[li].pct=t.value.trim()===''?0:num(t.value);recalc();updRow(tr);saveSec(si)}
+ if(t.dataset.act&&CS&&t.closest('table.sch')){const [si,li]=t.dataset.act.split('|').map(Number);CS.claim.secs[si].lines[li].act=t.value.trim()===''?null:num(t.value);recalc();saveSec(si)}
+ if(t.id==='schQ'){schQ=t.value;clearTimeout(timers.schQ);timers.schQ=setTimeout(()=>{render();const q=$('#schQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}
  if(t.dataset.vf){const id=t.closest('tr').dataset.id,k=t.dataset.vf;saveVar(id,k,/^(sell|cost)$/.test(k)?(t.value.trim()===''?'':num(t.value)):t.value)}});
-$('#view').addEventListener('change',e=>{const t=e.target;if(t.dataset.f==='name'||t.dataset.f==='jobNo'||t.dataset.f==='pm'||t.dataset.f==='periodEnding')render()});
-$('#view').addEventListener('click',e=>{const yn=e.target.closest('[data-yn]');if(yn){saveField('n'+yn.dataset.yn,yn.dataset.y);yn.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===yn))}
+$('#view').addEventListener('change',e=>{const t=e.target;
+ if(t.id==='schSec'){schSec=t.value;render();return}
+ if(t.id==='tickLv'){tickLv=t.value;render();return}
+ if(t.id==='fJson'&&t.files[0])importBackup(t.files[0]);
+ if(t.id==='fPay'&&t.files[0])importPay(t.files[0]);
+ if(t.dataset.u&&CS){const [i,k]=t.dataset.u.split('|');CS.w.apartments[tickT][+i][k]=t.checked;recalc();saveWork()}
+ if(t.dataset.cor&&CS){const [lv,k]=t.dataset.cor.split('|');const c=CS.w.corridors[tickT]||(CS.w.corridors[tickT]={});(c[lv]||(c[lv]={}))[k]=t.checked;recalc();saveWork()}
+ if(t.hasAttribute('data-pct')||t.dataset.act)render();if(t.dataset.f==='name'||t.dataset.f==='jobNo'||t.dataset.f==='pm'||t.dataset.f==='periodEnding')render()});
+$('#view').addEventListener('click',e=>{
+ const sf=e.target.closest('[data-schf]');if(sf){schF=sf.dataset.schf;render();return}
+ if(e.target.closest('[data-chk]')){schF='check'}
+ const tt=e.target.closest('[data-tt]');if(tt){tickT=tt.dataset.tt;tickLv='';render();return}
+ const use=e.target.closest('[data-use]');if(use&&CS){const tr=use.closest('tr'),si=+tr.dataset.si,li=+tr.dataset.li;CS.claim.secs[si].lines[li].pct=+use.dataset.use;recalc();saveSec(si);render();return}
+ if(e.target.id==='apGo'&&CS){const amt=num($('#apAmt').value);if(Math.abs(amt-CR.this)>=0.01){cMsg='';e.target.textContent='Approved amount must equal '+money(CR.this);setTimeout(()=>{if(e.target.isConnected)e.target.textContent='Record approval'},3000);return}
+  if(!e.target.dataset.sure){e.target.dataset.sure=1;e.target.textContent='Sure? This starts claim '+(num(CS.meta.claimNo)+1);e.target.classList.add('red');return}
+  CS.claim.hist.push({no:'PC'+CS.meta.claimNo,date:$('#apDate').value||CS.meta.claimDate,submitted:CR.this,approved:amt,ret:num(CS.meta.retention),status:'Approved'});
+  CS.claim.secs.forEach(s=>s.lines.forEach(l=>{l.prev=r2(num(l.sum)*num(l.pct)/100);delete l.pay}));CS.claim.av.forEach(l=>{l.prev=r2(num(l.sum)*num(l.pct)/100);delete l.pay});
+  CS.meta.claimNo=String(num(CS.meta.claimNo)+1);CS.meta.claimDate='';CS.pay=null;recalc();render();(async()=>{cDirty=true;await saveAllSecs();await store.write(cBase()+'/claim/meta',{meta:CS.meta,av:CS.claim.av,hist:CS.claim.hist,pay:null},true);cDirty=false})();return}const yn=e.target.closest('[data-yn]');if(yn){saveField('n'+yn.dataset.yn,yn.dataset.y);yn.parentElement.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b===yn))}
  if(e.target.id==='addv'){const id='v'+Date.now();const n=S.vars.length+1;const v={id,ref:'V'+String(n).padStart(3,'0'),status:'Draft',order:Date.now()};S.vars.push(v);store.write('projects/'+S.pid+'/variations/'+id,v);render()}
  const del=e.target.closest('[data-del]');if(del){if(del.dataset.sure){const id=del.closest('tr').dataset.id;S.vars=S.vars.filter(v=>v.id!==id);store.remove('projects/'+S.pid+'/variations/'+id);render()}else{del.dataset.sure=1;del.textContent='Sure?';del.classList.add('red');setTimeout(()=>{if(del.isConnected){delete del.dataset.sure;del.textContent='Delete';del.classList.remove('red')}},3000)}}});
 
+['dragover','dragleave','drop'].forEach(ev=>$('#view').addEventListener(ev,e=>{const d=e.target.closest('.drop');if(!d)return;e.preventDefault();d.classList.toggle('over',ev==='dragover');if(ev==='drop'){const f=e.dataTransfer.files[0];if(!f)return;if(d.id==='dropJ')importBackup(f);if(d.id==='dropP')importPay(f)}}));
 /* ---- live data ---- */
 function busy(){const a=document.activeElement;return a&&$('#view').contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)}
-function watchVars(){if(S.unsubV){S.unsubV();S.unsubV=null}S.vars=[];if(!S.db||!S.pid)return;
+function watchVars(){watchClaim();if(S.unsubV){S.unsubV();S.unsubV=null}S.vars=[];if(!S.db||!S.pid)return;
  S.unsubV=S.db.collection('projects/'+S.pid+'/variations').onSnapshot(q=>{S.vars=q.docs.map(d=>({...d.data(),id:d.id})).sort((a,b)=>(a.order||0)-(b.order||0));if(!busy())render()},()=>saving('bad'))}
 readHash();render();
 const t=setTimeout(()=>{$('#banner').innerHTML='<div class="banner">Still connecting to the saved data. If this stays, reload the page.</div>'},10000);
