@@ -6,7 +6,7 @@ Project management software for Oxford Electrical Group. It brings together the 
 
 1. **Foundation** (done): projects, menu, Overview, Project details (with contract notices checklist), Variations.
 2. **Money in** (claim done): progress claim overview with building picture, claim schedule, unit tick sheets, App vs PayApps check, claim history and approvals. Still to come: cash flow, team & users, the other workings screens.
-3. **Money out**: purchase orders and MOSD, one invoice inbox with admin and PM approval, price list, subcontractors, procurement, cost to complete.
+3. **Money out** (first part done): purchase orders (from Oxford Reporting), one invoice inbox with admin and PM approval (Invoice Approvals data), price list and order costing, cost to complete. Still to come: raising POs, reading invoice PDFs in-app, MOSD, subcontractors, procurement.
 4. **Site**: site diary and hours, progress, labour & tasks, ITPs, drawings, programme, notes.
 
 ## How it is built
@@ -20,6 +20,8 @@ Data is stored as documents:
 - `projects/{id}/claim/meta`: claim no., date, assessor, retention, approved variations, claim history, last PayApps import
 - `projects/{id}/claim/workings`: tick sheets and site workings
 - `projects/{id}/claimsecs/{id}`: claim sections and their lines
+- `projects/{id}/legacy/{section}`: sections copied from Oxford Reporting (orders, tasks, procurement, MOSD…) for the stages still being built
+- `invapp/...`: records copied from Invoice Approvals (`up/` invoices as read, `inv/` approval state, `plrows/` and `pl/meta` price list, `hist/` price history)
 
 `model.js` is the claim engine from the Progress Claims app (anthonycalav/progress-claim-viewer), used unchanged.
 

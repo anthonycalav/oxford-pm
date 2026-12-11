@@ -120,12 +120,12 @@ const SECTIONS=[
  {id:'history',g:'Money in',l:'Claim history',st:1},
  {id:'variations',g:'Money in',l:'Variations',st:1},
  {id:'cashflow',g:'Money in',l:'Cash flow',st:2,will:['Monthly forecast claims and costs, actuals, cumulative sales against cost, retention'],from:'Oxford Reporting: Cash flow'},
- {id:'orders',g:'Money out',l:'Purchase orders & MOSD',st:3,will:['POs with PDFs, revisions, retention and sections','MOSD delivery schedules per PO'],from:'Oxford Reporting: Orders & invoices, MOSD'},
- {id:'invoices',g:'Money out',l:'Invoices',st:3,will:['One invoice inbox: drop PDFs, read automatically, matched to job, PO and supplier','Admin check, then PM approval, then posted to the PO','Double-up check and price rise flags'],from:'Invoice Approvals app · Oxford Reporting: Orders & invoices, Mass Invoice Check'},
- {id:'prices',g:'Money out',l:'Price list & costing',st:3,will:['Company price list, supplier comparison','Every invoiced material line with unit price against the PO and last purchase'],from:'Invoice Approvals: Price list · Oxford Reporting: Order Costing Summary'},
+ {id:'orders',g:'Money out',l:'Purchase orders',st:1},
+ {id:'invoices',g:'Money out',l:'Invoices',st:1},
+ {id:'prices',g:'Money out',l:'Price list & costing',st:1},
  {id:'subbies',g:'Money out',l:'Subcontractors',st:3,will:['Trades, claim stages and claim lines, linked to their PO'],from:'Oxford Reporting: Subcontractors'},
  {id:'procurement',g:'Money out',l:'Procurement',st:3,will:['Items, tender against PO value, lead time, order-by date, delivery'],from:'Oxford Reporting: Procurement'},
- {id:'cost',g:'Forecast',l:'Cost to complete',st:3,will:['Forecast cost, margin, cost to date, left to spend and left to invoice'],from:'Oxford Reporting: Cost to complete'},
+ {id:'cost',g:'Forecast',l:'Cost to complete',st:1},
  {id:'calc',g:'Forecast',l:'Hours & material calculator',st:4,will:['Estimates saved with the project'],from:'Oxford Reporting: Labour Hours and Material Calculator'},
  {id:'details',g:'Set up',l:'Project details',st:1},
  {id:'team',g:'Set up',l:'Team & users',st:2,will:['Who can see and edit each project, and their role (PM, site manager, admin)'],from:'Oxford Reporting: Team & users · Invoice Approvals: PM tabs'}
@@ -274,6 +274,50 @@ Object.assign(V,{
   <div class="tools"><label class="f">Approved amount (ex GST)<input class="i num" id="apAmt" inputmode="decimal" value="${esc(CR.this.toFixed(2))}"></label><label class="f">Date approved<input class="i" id="apDate" placeholder="dd/mm/yyyy" value="${esc(CS.meta.claimDate)}"></label><button class="btn" type="button" id="apGo">Record approval</button></div>
   <p class="from">The approved amount must equal this claim. If the assessor changed lines, change those claim % first.</p></div>`}
 });
+/* ================= stage 3: money out =================
+   POs come from the Oxford Reporting orders (projects/{pid}/legacy/orders) for now.
+   Invoices are the Invoice Approvals records (invapp/up = the invoice as read, invapp/inv = its approval state), shared by all jobs. */
+const LIVE={};
+function live(col){const L=LIVE[col];if(L)return L.docs;LIVE[col]={docs:null};if(S.db)LIVE[col].un=S.db.collection(col).onSnapshot(q=>{LIVE[col].docs=q.docs.map(d=>({...(d.data()||{}),_id:d.id}));if(!busy())render()},()=>{LIVE[col].docs=[]});return null}
+const loading='<p class="empty">Loading…</p>';
+const jobCode=()=>String(P().jobNo||S.pid||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+function ordersOf(){const L=live(cBase()+'/legacy');if(L===null)return null;const d=L.find(x=>x._id==='orders');const O=d&&d.data||{};
+ return Object.entries(O).map(([id,o])=>{const inv=(o.inv||[]).map(i=>({ref:i.ref||'',date:i.date||'',amount:num(i.amount),lines:i.lines||[]}));const invoiced=inv.reduce((a,i)=>a+i.amount,0),po=num(o.po),extra=num(o.anticipated);
+  return{id,poNo:o.poNo||'',supplier:o.supplier||'',date:o.date||'',po,extra,invoiced,left:po+extra-invoiced,ret:!!o.retention,raisedBy:o.raisedBy||'',lines:o.lines||[],inv,forecast:Math.max(po+extra,invoiced)}}).sort((a,b)=>(a.poNo&&b.poNo?String(a.poNo).localeCompare(String(b.poNo),undefined,{numeric:true}):a.poNo?-1:b.poNo?1:a.supplier.localeCompare(b.supplier)))}
+let openPO=null,invTab='New',invAll=false,plQ='',ocQ='';
+const dmy=d=>d&&/^\d{4}-\d\d-\d\d/.test(d)?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):(d||'');
+Object.assign(V,{
+ orders(){const O=ordersOf();if(O===null)return loading;if(!O.length)return '<div class="card"><p class="empty">No purchase orders for this project yet.</p></div>';
+  const t=k=>O.reduce((a,o)=>a+o[k],0);
+  return `<div class="kpis">${kpi('Committed (PO amounts)',short(t('po')),O.filter(o=>o.poNo).length+' POs',1)}${kpi('Extra outside PO',short(t('extra')))}${kpi('Invoiced',short(t('invoiced')),O.reduce((a,o)=>a+o.inv.length,0)+' invoices')}${kpi('Left on POs',short(t('left')))}</div>
+  <div class="card"><p class="meta">Brought across from Oxford Reporting. Click a row to see its lines and invoices. Raising and changing POs here comes next.</p><div class="scroll"><table class="stack"><thead><tr><th>PO</th><th>Supplier</th><th>Date</th><th class="num">PO amount</th><th class="num">Invoiced</th><th class="num">Left on PO</th><th class="num">Extra outside PO</th><th>Retention</th></tr></thead><tbody>${O.map(o=>`<tr data-po="${esc(o.id)}" style="cursor:pointer"><td><b>${esc(o.poNo||'–')}</b></td><td>${esc(o.supplier)}</td><td>${esc(dmy(o.date))}</td><td class="num">${money(o.po)}</td><td class="num">${money(o.invoiced)}</td><td class="num"${o.left<0?' style="color:var(--red)"':''}>${money(o.left)}</td><td class="num">${o.extra?money(o.extra):''}</td><td>${o.ret?'Held':''}</td></tr>${openPO===o.id?`<tr><td colspan="8" style="background:var(--bg)"><div class="two"><div><h3 style="font-size:15px;margin:6px 0">PO lines</h3>${o.lines.length?`<table><tbody>${o.lines.map(l=>`<tr><td>${esc(l.desc||l.item||'')}</td><td class="num">${esc(l.qty||'')} ${esc(l.unit||'')}</td><td class="num">${l.rate!==undefined&&l.rate!==''?money(num(l.rate)):''}</td></tr>`).join('')}</tbody></table>`:'<p class="meta">No lines.</p>'}<p class="meta">Raised by ${esc(o.raisedBy||'–')}</p></div><div><h3 style="font-size:15px;margin:6px 0">Invoices (${o.inv.length})</h3>${o.inv.length?`<table><tbody>${o.inv.map(i=>`<tr><td>${esc(i.ref)}</td><td>${esc(dmy(i.date))}</td><td class="num">${money(i.amount)}</td></tr>`).join('')}</tbody></table>`:'<p class="meta">None yet.</p>'}</div></div></td></tr>`:''}`).join('')}</tbody></table></div></div>`},
+ invoices(){const U=live('invapp/up'),A=live('invapp/inv');if(U===null||A===null)return loading;
+  const st={};A.forEach(a=>st[a._id]=a);const code=jobCode();const O=ordersOf()||[];const onPO={};O.forEach(o=>o.inv.forEach(i=>{onPO[String(i.ref).toUpperCase()]=o.poNo||o.supplier}));
+  const all=U.map(u=>{const a=st[u.id]||st[u._id]||{};const flags=(u.L0||[]).reduce((m,l)=>{const f=l[5];if(f)m[f]=(m[f]||0)+1;return m},{});return{...u,id:u.id||u._id,status:a.s||'New',by:a.by||'',at:a.at||'',pc:a.pc||'',flags,on:onPO[String(u.n||'').toUpperCase()]||''}}).sort((a,b)=>String(b.d).localeCompare(String(a.d)));
+  const mine=all.filter(u=>invAll||u.j===code);const tabs=['New','Awaiting PM','Approved','All'];const cnt=k=>k==='All'?mine.length:mine.filter(u=>u.status===k).length;
+  const rows=mine.filter(u=>invTab==='All'||u.status===invTab);
+  const poOpts=O.filter(o=>o.poNo).map(o=>`<option value="${esc(o.poNo)}">${esc(o.poNo)} · ${esc(o.supplier)}</option>`).join('');
+  return `<div class="kpis">${kpi('Waiting for admin',String(cnt('New')),'Check the details',1)}${kpi('Waiting for PM',String(cnt('Awaiting PM')))}${kpi('Approved',String(cnt('Approved')))}${kpi('Need a job number',String(all.filter(u=>!/^OX/i.test(u.j||'')).length),'Across all jobs')}</div>
+  <div class="card"><div class="tools"><div class="yn">${tabs.map(k=>`<button type="button" data-it="${k}" aria-pressed="${invTab===k}">${k} (${cnt(k)})</button>`).join('')}</div><label class="corr" style="margin:0"><input type="checkbox" id="invAll"${invAll?' checked':''}> Show every job</label></div>
+  <p class="meta">Admin checks each invoice and sends it to the PM. The PM approves it against a PO. Invoices already logged on a PO in Purchase orders are marked.</p>
+  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>Date</th><th>Job</th><th>Supplier</th><th>Invoice</th><th>Type</th><th class="num">Ex GST</th><th class="num">Inc GST</th><th>Prices</th><th>Status</th><th>PO</th><th></th></tr></thead><tbody>${rows.map(u=>`<tr data-inv="${esc(u.id)}"><td>${esc(dmy(u.d))}</td><td>${esc(u.j)}</td><td>${esc(u.s)}</td><td>${esc(u.n)}</td><td>${esc({M:'Materials',L:'Labour',H:'Hire',C:'Credit'}[u.kg]||u.kg||'')}</td><td class="num">${money(num(u.sub))}</td><td class="num">${money(num(u.tot))}</td><td>${u.flags.up?`<span class="warn">${u.flags.up} dearer</span> `:''}${u.flags.down?`<span class="meta">${u.flags.down} cheaper</span> `:''}${u.flags.new?`<span class="meta">${u.flags.new} new</span>`:''}</td><td><span class="pill ${u.status==='Approved'?'Approved':u.status==='Awaiting PM'?'Submitted':''}">${esc(u.status)}</span>${u.by?`<br><small class="meta">${esc(u.by)} ${esc(dmy(u.at))}</small>`:''}</td><td>${u.on?`<small>On PO ${esc(u.on)}</small>`:u.status==='Approved'?esc(u.pc||''):`<select class="i" data-ipo style="min-width:150px;font-size:13px"><option value="">PO…</option>${poOpts}</select>`}</td><td>${u.status==='New'?`<button class="btn" type="button" data-ia="Awaiting PM">Send to PM</button>`:u.status==='Awaiting PM'?`<button class="btn" type="button" data-ia="Approved">Approve</button> <button class="btn ghost" type="button" data-ia="New">Back</button>`:''}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty">Nothing here.</p>'}
+  <p class="from">Reading new invoice PDFs straight into this inbox comes next. Until then, new invoices still go in through Invoice Approvals and can be brought across again.</p></div>`},
+ prices(){const R=live('invapp/plrows'),M=live('invapp/pl');if(R===null||M===null)return loading;const meta=(M.find(x=>x._id==='meta')||{});const c=meta.c||{code:1,desc:2,price:4,type:3};
+  const rows=R.sort((a,b)=>(a.k||0)-(b.k||0)).flatMap(d=>d.rows||[]).map(r=>({code:r[c.code]||'',desc:r[c.desc]||'',type:r[c.type]||'',price:num(r[c.price]),newp:c.newp!=null?r[c.newp]:''})).filter(r=>r.code);
+  const q=plQ.trim().toLowerCase();const hit=rows.filter(r=>!q||(r.code+' '+r.desc).toLowerCase().includes(q));
+  const O=ordersOf()||[];const oc=O.flatMap(o=>o.inv.flatMap(i=>i.lines.map(l=>({mat:l.mat||'',qty:num(l.qty),unit:l.unit||'',rate:num(l.rate),sup:o.supplier,po:o.poNo,inv:i.ref,date:i.date}))));const qq=ocQ.trim().toLowerCase();const och=oc.filter(l=>!qq||(l.mat+' '+l.sup).toLowerCase().includes(qq)).sort((a,b)=>String(b.date).localeCompare(String(a.date)));
+  return `<div class="card"><h2>Price list</h2><p class="meta">${esc(meta.name||'Company price list')} · ${rows.length.toLocaleString('en-AU')} items. Every invoice line with a matching code is checked against it.</p><div class="tools"><input class="i" type="search" id="plQ" placeholder="Search code or description" value="${esc(plQ)}" style="max-width:320px"><span class="meta">${hit.length.toLocaleString('en-AU')} match${hit.length>200?', showing the first 200':''}</span></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Code</th><th>Description</th><th>Type</th><th class="num">Price</th><th class="num">New price</th></tr></thead><tbody>${hit.slice(0,200).map(r=>`<tr><td><b>${esc(r.code)}</b></td><td>${esc(r.desc)}</td><td>${esc(r.type)}</td><td class="num">${money(r.price)}</td><td class="num">${r.newp?money(num(r.newp)):''}</td></tr>`).join('')}</tbody></table></div></div>
+  <div class="card"><h2>Order costing for this job</h2><p class="meta">Every material line invoiced on this job's POs (${oc.length.toLocaleString('en-AU')} lines).</p><div class="tools"><input class="i" type="search" id="ocQ" placeholder="Search material or supplier" value="${esc(ocQ)}" style="max-width:320px"></div>
+  <div class="scroll"><table class="stack"><thead><tr><th>Material</th><th>Supplier</th><th>PO</th><th>Invoice</th><th>Date</th><th class="num">Qty</th><th class="num">Unit price</th><th class="num">Total ex GST</th></tr></thead><tbody>${och.slice(0,200).map(l=>`<tr><td>${esc(l.mat)}</td><td>${esc(l.sup)}</td><td>${esc(l.po||'')}</td><td>${esc(l.inv)}</td><td>${esc(dmy(l.date))}</td><td class="num">${l.qty}${l.unit?' '+esc(l.unit):''}</td><td class="num">${money(l.rate)}</td><td class="num">${money(l.qty*l.rate)}</td></tr>`).join('')}</tbody></table></div></div>`},
+ cost(){const O=ordersOf();if(O===null)return loading;const p=P();const f=figures();
+  const rev=CR?CR.revised:f.rev;const mat=O.reduce((a,o)=>a+o.forecast,0),matTD=O.reduce((a,o)=>a+o.invoiced,0);const other=num(p.otherForecast),otherTD=num(p.otherToDate);
+  const fc=mat+other;const claimed=CR?CR.histApproved:0;
+  return `<div class="kpis">${kpi('Revised contract',short(rev),CR?'From the progress claim':'From Project details',1)}${kpi('Materials and subbies forecast',short(mat),O.length+' suppliers')}${kpi('Materials cost to date',short(matTD),pc(mat?matTD/mat*100:0)+' of forecast')}${kpi('Approved claims to date',short(claimed),pc(rev?claimed/rev*100:0)+' of contract')}</div>
+  <div class="card"><h2>Summary</h2><table><tbody>${[['Revised contract value',rev],['Forecast cost, materials and subcontractors',mat],['Other forecast costs',other],['Total forecast cost (labour comes with stage 4)',fc],['Forecast margin before labour',rev-fc],['Approved claims to date',claimed],['Left to claim',rev-claimed],['Materials invoiced to date',matTD],['Other costs to date',otherTD],['Materials left to spend',mat-matTD]].map(([l,n])=>`<tr><td>${l}</td><td class="num">${money(n)}</td></tr>`).join('')}</tbody></table>
+  <p class="from">Labour (hours from the site diary at the crew rate) is added when the Site section is built in stage 4. The Oxford app shows the full figure in the meantime.</p></div>
+  <div class="card"><h2>Materials and subcontractors</h2><div class="scroll"><table class="stack"><thead><tr><th>Supplier</th><th>PO</th><th class="num">Committed</th><th class="num">Invoiced</th><th class="num">Left on PO</th><th class="num">Extra outside PO</th><th class="num">Forecast</th></tr></thead><tbody>${O.map(o=>`<tr><td>${esc(o.supplier)}</td><td>${esc(o.poNo)}</td><td class="num">${money(o.po)}</td><td class="num">${money(o.invoiced)}</td><td class="num">${money(o.left)}</td><td class="num">${o.extra?money(o.extra):''}</td><td class="num">${money(o.forecast)}</td></tr>`).join('')}</tbody></table></div></div>`}
+});
 function updRow(tr){const x=CR.lines.find(l=>l.si===+tr.dataset.si&&l.li===+tr.dataset.li);if(x)tr.querySelector('[data-th]').textContent=money(x.this)}
 async function readRows(file){const name=file.name.toLowerCase();
  if(name.endsWith('.csv')){const t=await file.text();return t.split(/\r?\n/).map(line=>{const out=[];let cur='',q=false;for(const ch of line){if(ch==='"'){q=!q;continue}if(ch===','&&!q){out.push(cur);cur='';continue}cur+=ch}out.push(cur);return out})}
@@ -299,11 +343,13 @@ $('#view').addEventListener('input',e=>{const t=e.target;
  if(t.dataset.m&&CS){CS.meta[t.dataset.m]=t.dataset.m==='retention'?num(t.value):t.value;recalc();saveMeta()}
  if(t.hasAttribute('data-pct')&&CS){const tr=t.closest('tr'),si=+tr.dataset.si,li=+tr.dataset.li;CS.claim.secs[si].lines[li].pct=t.value.trim()===''?0:num(t.value);recalc();updRow(tr);saveSec(si)}
  if(t.dataset.act&&CS&&t.closest('table.sch')){const [si,li]=t.dataset.act.split('|').map(Number);CS.claim.secs[si].lines[li].act=t.value.trim()===''?null:num(t.value);recalc();saveSec(si)}
+ if(t.id==='plQ'||t.id==='ocQ'){const id=t.id;if(id==='plQ')plQ=t.value;else ocQ=t.value;clearTimeout(timers[id]);timers[id]=setTimeout(()=>{render();const q=$('#'+id);if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}
  if(t.id==='schQ'){schQ=t.value;clearTimeout(timers.schQ);timers.schQ=setTimeout(()=>{render();const q=$('#schQ');if(q){q.focus();q.setSelectionRange(q.value.length,q.value.length)}},250)}
  if(t.dataset.vf){const id=t.closest('tr').dataset.id,k=t.dataset.vf;saveVar(id,k,/^(sell|cost)$/.test(k)?(t.value.trim()===''?'':num(t.value)):t.value)}});
 $('#view').addEventListener('change',e=>{const t=e.target;
  if(t.id==='schSec'){schSec=t.value;render();return}
  if(t.id==='tickLv'){tickLv=t.value;render();return}
+ if(t.id==='invAll'){invAll=t.checked;render();return}
  if(t.id==='fJson'&&t.files[0])importBackup(t.files[0]);
  if(t.id==='fPay'&&t.files[0])importPay(t.files[0]);
  if(t.dataset.u&&CS){const [i,k]=t.dataset.u.split('|');CS.w.apartments[tickT][+i][k]=t.checked;recalc();saveWork()}
@@ -311,6 +357,11 @@ $('#view').addEventListener('change',e=>{const t=e.target;
  if(t.hasAttribute('data-pct')||t.dataset.act)render();if(t.dataset.f==='name'||t.dataset.f==='jobNo'||t.dataset.f==='pm'||t.dataset.f==='periodEnding')render()});
 $('#view').addEventListener('click',e=>{
  if(e.target.id==='useLocal'){const st=localClaim();if(st){e.target.disabled=true;e.target.textContent='Bringing it in…';CS=st;recalc();render();writeWholeClaim(st).then(()=>render())}return}
+ const po=e.target.closest('tr[data-po]');if(po){openPO=openPO===po.dataset.po?null:po.dataset.po;render();return}
+ const it=e.target.closest('[data-it]');if(it){invTab=it.dataset.it;render();return}
+ const ia=e.target.closest('[data-ia]');if(ia){const tr=ia.closest('tr'),id=tr.dataset.inv,sel=tr.querySelector('[data-ipo]');const to=ia.dataset.ia;
+  if(to==='Approved'&&sel&&!sel.value&&!ia.dataset.sure){ia.dataset.sure=1;ia.textContent='Approve without a PO?';return}
+  const d={s:to,by:S.me||'',at:new Date().toLocaleDateString('en-CA')};if(sel&&sel.value)d.pc=sel.value;ia.disabled=true;store.write('invapp/inv/'+id,d,true);return}
  const sf=e.target.closest('[data-schf]');if(sf){schF=sf.dataset.schf;render();return}
  if(e.target.closest('[data-chk]')){schF='check'}
  const tt=e.target.closest('[data-tt]');if(tt){tickT=tt.dataset.tt;tickLv='';render();return}
@@ -396,7 +447,7 @@ readHash();render();
  if(!window.supabase)return;
  const sb=window.supabase.createClient(SB_URL,SB_KEY);let started=false;
  const signOut=document.createElement('button');signOut.className='proj';signOut.textContent='Sign out';signOut.style.marginTop='16px';signOut.hidden=true;signOut.onclick=()=>sb.auth.signOut();$('#side').appendChild(signOut);
- const go2=session=>{if(session&&!started){started=true;signOut.hidden=false;startWith(supabaseDb(sb))}else if(!session){if(started){location.reload();return}loginView(sb)}};
+ const go2=session=>{if(session)S.me=(session.user&&(session.user.user_metadata&&session.user.user_metadata.name||session.user.email))||'';if(session&&!started){started=true;signOut.hidden=false;startWith(supabaseDb(sb))}else if(!session){if(started){location.reload();return}loginView(sb)}};
  const {data}=await sb.auth.getSession();go2(data.session);sb.auth.onAuthStateChange((ev,session)=>go2(session))})();
 }
 </script>
