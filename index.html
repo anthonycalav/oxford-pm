@@ -337,7 +337,7 @@ window.oxImport=async pack=>{if(!S.db)return 'Not signed in';const log=[];
  return log.join(', ')};
 /* one-off bridge: the Oxford Reporting app opens this page at #import-oxford and posts one project's data.
    Only that exact site is listened to, only on that address, and only once someone is signed in. */
-const OX_ORIGIN='https://zaineddin3.github.io';
+const OX_ORIGIN='https://zaineddin3.github.io',INV_ORIGIN='https://stephennicolas.github.io';
 async function importOxford(O){const i=O.info||{};const id=slug(i.job||'project');const log=[];
  const ass=(O.claim&&O.claim.hdr&&O.claim.hdr.assessor)||'';const cm=ass.match(/\(([^)]+)\)/);
  const proj={jobNo:i.job||'',name:String(i.name||'').replace(/^OX-?\d+\s*-\s*/i,''),pm:i.pm||'',periodEnding:i.period||'',start:i.startDate||'',finish:i.endDate||'',siteManagers:i.sites||'',address:i.siteAddr||'',description:i.desc||'',risks:i.comments||'',originalContract:num(i.contract),tenderedHours:num(i.tenderHrs),tenderedRate:num(i.tenderRate),retentionPct:10,client:cm?cm[1]:'',assessor:ass.replace(/\s*\(.*\)/,'')};
@@ -347,7 +347,7 @@ async function importOxford(O){const i=O.info||{};const id=slug(i.job||'project'
  const vars=Object.entries(O.vars||{}).map(([vid,v])=>({id:vid,ref:v.ref||'',clientRef:v.clientRef||'',desc:v.desc||'',submitted:v.date||'',status:v.status||'Draft',sell:num(v.submitted),cost:0,approvalRef:'',dateApproved:v.dateApproved||'',comments:v.comments||'',order:v.created||0,buildUp:v.bu||null}));
  for(const v of vars)await S.db.doc('projects/'+id+'/variations/'+v.id).set(v);log.push(vars.length+' variations');
  const C=O.claim;if(C&&C.secs&&C.secs.length){const h=C.hdr||{};const d=h.claimDate?h.claimDate.split('-').reverse().join('/'):'';const hist=(C.hist||[]).map(x=>({no:x.no,date:x.date,submitted:num(x.submitted),approved:num(x.approved),ret:num(x.ret),status:x.status||''}));
-  const lc=localClaim();
+  const lc0=localClaim();const lc=lc0&&String(lc0.meta.project||'').toUpperCase().replace(/[^A-Z0-9]/g,'').includes(String(i.job||'').toUpperCase().replace(/[^A-Z0-9]/g,''))?lc0:null;
   const st={v:3,meta:{project:i.name||'',claimNo:String(h.claimNo||''),claimDate:d,assessor:h.assessor||'',invoiceNo:h.invoiceNo||'',retention:hist.length?hist[hist.length-1].ret:10,wt:0.75},
    claim:{secs:C.secs.map(sec=>({name:sec.name,lines:(sec.lines||[]).map(l=>({id:l.item||l.id,desc:l.desc||'',sum:r2(num(l.sum)),pct:num(l.pct),prev:r2(num(l.prev)),note:l.note||''}))})),
     av:(C.av||[]).map(a=>({id:a.ref||a.item||a.id,desc:a.desc||'',sum:r2(num(a.sum)),pct:num(a.pct),prev:r2(num(a.prev)),note:''})),hist},
@@ -356,14 +356,18 @@ async function importOxford(O){const i=O.info||{};const id=slug(i.job||'project'
  const keep=['orders','procs','msods','ests','tasks','apt','prog','llog','notes','site','cash','crew','invchk'];let k2=0;
  for(const k of keep)if(O[k]!=null){await S.db.doc('projects/'+id+'/legacy/'+k).set({data:O[k],from:'Oxford Reporting',when:new Date().toISOString()});k2++}
  log.push(k2+' other sections kept for later stages');return log.join('; ')}
-if(location.hash==='#import-oxford')window.addEventListener('message',async e=>{if(e.origin!==OX_ORIGIN||!e.data||e.data.type!=='oxford-reporting-import')return;
- const reply=m=>{try{e.source.postMessage({type:'oxford-import-result',msg:m},OX_ORIGIN)}catch(x){}};
+async function importInvoiceApp(D){let n=0;for(const r of D.rows||[]){if(!r||!r.path)continue;await S.db.doc('invapp/'+r.path).set(r.data);n++}
+ for(const [k,v] of Object.entries(D.local||{})){await S.db.doc('invapp/local/'+k).set({data:v});n++}
+ await S.db.doc('invapp/meta/import').set({from:'Invoice Approvals',when:new Date().toISOString(),rows:n});return n+' records from Invoice Approvals'}
+if(location.hash==='#import-oxford')window.addEventListener('message',async e=>{const isOx=e.origin===OX_ORIGIN&&e.data&&e.data.type==='oxford-reporting-import',isInv=e.origin===INV_ORIGIN&&e.data&&e.data.type==='invoice-app-import';if(!isOx&&!isInv)return;
+ const reply=m=>{try{e.source.postMessage({type:'oxford-import-result',msg:m},e.origin)}catch(x){}};
+ if(isInv){if(!S.db){reply('error: not signed in');return}try{reply('done: '+await importInvoiceApp(e.data))}catch(err){reply('error: '+(err.message||err))}return}
  if(!S.db){reply('error: not signed in');return}
  $('#view').innerHTML='<p class="empty">Bringing in data from Oxford Reporting…</p>';
  try{const msg=await importOxford(e.data.S);reply('done: '+msg);$('#view').innerHTML='<div class="card"><h2>Brought in from Oxford Reporting</h2><p>'+esc(msg)+'</p></div>'}catch(err){reply('error: '+(err.message||err))}});
 /* ---- where the data lives: Supabase when hosted (GitHub Pages), the built-in database inside the Claude preview ---- */
 const SB_URL='https://mmdcjgadjezgjoeceqxe.supabase.co',SB_KEY='sb_publishable_XuybVdAmk3SxjMV12F3KaQ_cv7a_--4';
-function startWith(db){S.db=db;$('#addp').hidden=false;if(location.hash==='#import-oxford'&&window.opener){try{window.opener.postMessage({type:'oxford-import-ready'},OX_ORIGIN)}catch(e){}}const t=setTimeout(()=>{$('#banner').innerHTML='<div class="banner">Still connecting to the saved data. If this stays, reload the page.</div>'},10000);
+function startWith(db){S.db=db;$('#addp').hidden=false;if(location.hash==='#import-oxford'&&window.opener){for(const o of [OX_ORIGIN,INV_ORIGIN])try{window.opener.postMessage({type:'oxford-import-ready'},o)}catch(e){}}const t=setTimeout(()=>{$('#banner').innerHTML='<div class="banner">Still connecting to the saved data. If this stays, reload the page.</div>'},10000);
  db.collection('projects').onSnapshot(q=>{clearTimeout(t);$('#banner').innerHTML='';const next={};q.docs.forEach(d=>next[d.id]={...d.data()});S.projects=next;if(!S.pid||!next[S.pid]){const first=Object.keys(next).sort()[0];if(first&&!location.hash&&S.pid!==first){S.pid=first;watchVars()}}saving('ok');if(!busy())render();else renderSide()},()=>{clearTimeout(t);saving('bad')});
  watchVars()}
 // Supabase: every record is a row in "docs" (path, parent, data). This gives the same doc / collection calls the app uses everywhere.
