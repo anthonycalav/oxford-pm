@@ -328,7 +328,7 @@ function watchVars(){watchClaim();if(S.unsubV){S.unsubV();S.unsubV=null}S.vars=[
 readHash();render();
 /* ---- where the data lives: Supabase when hosted (GitHub Pages), the built-in database inside the Claude preview ---- */
 const SB_URL='https://mmdcjgadjezgjoeceqxe.supabase.co',SB_KEY='sb_publishable_XuybVdAmk3SxjMV12F3KaQ_cv7a_--4';
-function startWith(db){S.db=db;const t=setTimeout(()=>{$('#banner').innerHTML='<div class="banner">Still connecting to the saved data. If this stays, reload the page.</div>'},10000);
+function startWith(db){S.db=db;$('#addp').hidden=false;const t=setTimeout(()=>{$('#banner').innerHTML='<div class="banner">Still connecting to the saved data. If this stays, reload the page.</div>'},10000);
  db.collection('projects').onSnapshot(q=>{clearTimeout(t);$('#banner').innerHTML='';const next={};q.docs.forEach(d=>next[d.id]={...d.data()});S.projects=next;if(!S.pid||!next[S.pid]){const first=Object.keys(next).sort()[0];if(first&&!location.hash&&S.pid!==first){S.pid=first;watchVars()}}saving('ok');if(!busy())render();else renderSide()},()=>{clearTimeout(t);saving('bad')});
  watchVars()}
 // Supabase: every record is a row in "docs" (path, parent, data). This gives the same doc / collection calls the app uses everywhere.
@@ -345,7 +345,7 @@ function supabaseDb(sb){
   collection(c){return{onSnapshot(cb,err){
    const run=async()=>{const r=await sb.from('docs').select('path,data').eq('parent',c);if(r.error){err&&err(r.error);return}cb({docs:r.data.map(x=>({id:x.path.split('/').pop(),data:()=>x.data}))})};
    const f=()=>{clearTimeout(f.t);f.t=setTimeout(run,200)};(subs[c]||(subs[c]=new Set())).add(f);run();return()=>subs[c].delete(f)}}}}}
-function loginView(sb,msg){$('#ttl').textContent='Oxford PM';$('#meta').textContent='Sign in to see your projects.';$('#plist').innerHTML='<div class="lbl">Sign in to see projects.</div>';
+function loginView(sb,msg){$('#addp').hidden=true;$('#ttl').textContent='Oxford PM';$('#meta').textContent='Sign in to see your projects.';$('#plist').innerHTML='<div class="lbl">Sign in to see projects.</div>';
  $('#view').innerHTML=`<form class="card" id="login" style="max-width:420px"><h2>Sign in</h2><div class="grid" style="grid-template-columns:1fr"><label class="f">Email<input class="i" type="email" id="lgE" autocomplete="username" required></label><label class="f">Password<input class="i" type="password" id="lgP" autocomplete="current-password" required></label></div><p class="warn" id="lgM">${esc(msg||'')}</p><button class="btn">Sign in</button><p class="from">Ask Anthony to add you if you don't have a login.</p></form>`;
  $('#login').addEventListener('submit',async e=>{e.preventDefault();$('#lgM').textContent='Signing in…';const {error}=await sb.auth.signInWithPassword({email:$('#lgE').value.trim(),password:$('#lgP').value});if(error)$('#lgM').textContent='That email and password did not match.'})}
 readHash();render();
